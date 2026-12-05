@@ -282,6 +282,14 @@ marketplace implements this as `components/ui/notice.tsx`.
 - No blue info tone: blue is the Community tier (§4.1).
 - Good news is never amber.
 - A result appears where the action was taken, not at the foot of the page.
+- It stands beneath the row of buttons that started it, across the row's full
+  width, never between the buttons: a long platform message must not squeeze
+  the names and dates beside them ("Installiert", 2026-12-05).
+- A result fades in once (200 ms: from transparent and a quarter line higher).
+  A message that is simply part of the page stays still, and nothing moves for
+  a person who turned animations off (`prefers-reduced-motion`).
+- A message inside a row, a footer or a step is the same thing without the
+  box: icon and text, the icon carrying the tone (`InlineNotice`).
 
 ### What is *not* a colour job
 
