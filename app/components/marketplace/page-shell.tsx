@@ -50,7 +50,8 @@ export async function MarketplacePageShell({
       sidebar={<AppSidebar />}
     >
       <AppHeader breadcrumb={breadcrumb} />
-      <div className="flex-1 overflow-y-auto bg-muted/40 p-4 lg:p-6">{children}</div>
+      {/* `relative`: the hidden selects of a long form would otherwise make the page itself scroll. */}
+      <div className="relative flex-1 overflow-y-auto bg-muted/40 p-4 lg:p-6">{children}</div>
     </AppShell>
   );
 }

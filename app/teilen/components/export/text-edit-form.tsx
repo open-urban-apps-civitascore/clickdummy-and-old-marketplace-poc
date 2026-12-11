@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 
 import { inputClass, MetadataForm } from '@teilen/components/export/metadata-form'
+import { PartPanel, SteckbriefLayout } from '@teilen/components/export/steckbrief-layout'
 import type { Organisation } from '@teilen/lib/catalog/types'
 import { useShareListingReload, useSharePerson } from '@teilen/components/export/share-listing-provider'
 import { Button, ExternalAnchor } from '@teilen/components/ui/button'
@@ -13,6 +14,7 @@ import { Notice, type NoticeTone } from '@teilen/components/ui/notice'
 import { draftMetadata, parseExportMetadata } from '@teilen/lib/export/metadata'
 import { proposerLine } from '@teilen/lib/export/proposer'
 import type { FilledSteckbrief } from '@teilen/lib/export/new-version'
+import { voluntaryParts, type SteckbriefPart } from '@teilen/lib/export/steckbrief-progress'
 import { proposeTextEdit, type TextEditResult } from '@teilen/lib/export/text-edit-actions'
 import { textChanges, textDraftOf, textReading, type TextChange, type TextEditRef } from '@teilen/lib/export/text-edit'
 
@@ -99,6 +101,15 @@ export function TextEditForm({ edit, steckbrief, organisations }: { edit: TextEd
     }, [previewing])
     const basics = (key: 'displayName' | 'description' | 'keywords', value: string) => setDraft({ ...draft, [key]: value })
 
+    const texts: SteckbriefPart = {
+        id: 'grundangaben', title: 'Grundangaben', group: 'required',
+        marks: [
+            { id: 'name-im-katalog', label: 'Name', filled: Boolean(draft.displayName.trim()) },
+            { id: 'kurzbeschreibung', label: 'Kurzbeschreibung', filled: Boolean(draft.description.trim()) },
+        ],
+    }
+    const voluntary = voluntaryParts(draft.metadata, draft.keywords, false)
+
     const showPreview = (event: FormEvent) => {
         event.preventDefault()
         const metadata = parseExportMetadata(JSON.stringify(draftMetadata(draft.metadata)))
@@ -152,27 +163,22 @@ export function TextEditForm({ edit, steckbrief, organisations }: { edit: TextEd
                 Das Paket bleibt unverändert (Version {edit.version}), ebenso Herausgeber ({steckbrief.maintainer}) und Lizenz ({steckbrief.license}).
                 Wer es installiert, bekommt dasselbe wie bisher. Das Katalog-Team prüft die neuen Texte, bevor sie im Katalog erscheinen.
             </Notice>
-            <div className="flex flex-col gap-6">
-                <section className="grid gap-4 rounded-xl border bg-card p-5 md:grid-cols-2">
-                    <h2 className="font-semibold md:col-span-2">Grundangaben</h2>
-                    <label className="flex flex-col gap-1 text-sm">
+            <SteckbriefLayout parts={[texts, ...voluntary]}>
+                <PartPanel part={texts} titleAs="h2">
+                    <label className="flex flex-col gap-1 text-sm md:col-span-2">
                         <span>Name im Katalog *</span>
-                        <input className={inputClass} value={draft.displayName} required onChange={(event) => basics('displayName', event.target.value)} />
-                    </label>
-                    <label className="flex flex-col gap-1 text-sm">
-                        <span>Schlagworte</span>
-                        <input className={inputClass} value={draft.keywords} onChange={(event) => basics('keywords', event.target.value)} />
-                        <span className="text-xs text-muted-foreground">Mit Komma trennen.</span>
+                        <input id="name-im-katalog" className={inputClass} value={draft.displayName} required onChange={(event) => basics('displayName', event.target.value)} />
                     </label>
                     <label className="flex flex-col gap-1 text-sm md:col-span-2">
                         <span>Kurzbeschreibung *</span>
-                        <textarea rows={4} className={inputClass} value={draft.description} required onChange={(event) => basics('description', event.target.value)} />
+                        <textarea id="kurzbeschreibung" rows={4} className={inputClass} value={draft.description} required onChange={(event) => basics('description', event.target.value)} />
                     </label>
-                </section>
+                </PartPanel>
                 {/* Only listed organisations: a new one comes with a share, whose entry adds it. */}
-                <MetadataForm value={draft.metadata} onChange={(metadata) => setDraft({ ...draft, metadata })}
+                <MetadataForm value={draft.metadata} onChange={(metadata) => setDraft({ ...draft, metadata })} parts={voluntary} titleAs="h2"
+                    keywords={draft.keywords} onKeywordsChange={(keywords) => basics('keywords', keywords)}
                     organisations={{ listed: organisations, proposals: [], allowNew: false, onPropose: () => {}, publisher: { name: steckbrief.maintainer, code: steckbrief.maintainerOrg ?? '' }, follows: false }} />
-            </div>
+            </SteckbriefLayout>
             {answer}
             <div className="flex flex-wrap items-center gap-3">
                 <Link href="/export/shared" className="text-sm font-medium text-primary underline-offset-2 hover:underline">Abbrechen</Link>

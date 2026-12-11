@@ -68,8 +68,14 @@ function steckbrief(slug: string, displayName: string, description: string, extr
 }
 
 /** The example shares, one per state worth looking at. */
+/** The number of the first proposal, with examples or without. */
+const FIRST_IID = 41
+
+/** Nothing shared yet, as on a first visit. */
+export const emptyWorld = (): World => ({ shares: [], nextIid: FIRST_IID })
+
 export function seedWorld(now: number): World {
-    let iid = 40
+    let iid = FIRST_IID - 1
     const p = (kind: Kind, state: PlayedProposal['state'], days: number, rest: Partial<PlayedProposal> = {}): PlayedProposal => {
         iid += 1
         const createdAt = ago(now, days)
@@ -122,7 +128,8 @@ export function seedWorld(now: number): World {
 const newest = (proposals: readonly PlayedProposal[], kind: Kind) =>
     proposals.filter((proposal) => proposal.kind === kind).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 
-function factsOf(proposal: PlayedProposal): Omit<ShareProposal, 'kind'> {
+/** `instance`: where the share came from; the marketplace writes it into every proposal's description. */
+function factsOf(proposal: PlayedProposal, instance: string): Omit<ShareProposal, 'kind'> {
     const team = proposal.state === 'closed' && !proposal.withdrawnBy
     return {
         iid: proposal.iid,
@@ -136,11 +143,11 @@ function factsOf(proposal: PlayedProposal): Omit<ShareProposal, 'kind'> {
         ...(team ? { reason: proposal.reason ? { kind: 'given' as const, text: proposal.reason } : { kind: 'none' as const } } : {}),
         proposedBy: proposal.proposedBy,
         comments: proposal.comments ?? 0,
-        ...(proposal.kind === 'bundle' ? { source: { kind: 'dataset' as const, instance: HERE } } : {}),
+        source: { kind: 'dataset' as const, instance },
     }
 }
 
-const shareProposal = (proposal: PlayedProposal): Omit<ShareProposal, 'kind'> & { kind: Kind } => ({ kind: proposal.kind, ...factsOf(proposal) })
+const shareProposal = (proposal: PlayedProposal, instance: string): Omit<ShareProposal, 'kind'> & { kind: Kind } => ({ kind: proposal.kind, ...factsOf(proposal, instance) })
 
 export const packageIdOf = (share: Pick<PlayedShare, 'slug' | 'steckbrief'>) => `urn:${share.steckbrief.publisher}:usecase:${share.slug}`
 
@@ -150,7 +157,7 @@ export function catalogOf(share: PlayedShare): CatalogStatus {
     if (entry?.state === 'opened') return { state: 'mr-open', mrUrl: proposalUrl(entry.iid) }
     if (merged && share.takenOut) return { state: 'withdrawn', takenOut: { version: share.version, ...(share.takenOut.reason ? { reason: share.takenOut.reason } : {}) } }
     if (merged) return { state: 'listed', mrUrl: proposalUrl(newest(share.proposals.filter((proposal) => proposal.state === 'merged'), 'catalog')[0].iid), maintainer: share.steckbrief.maintainer }
-    if (entry?.state === 'closed' && !entry.withdrawnBy) return { state: 'declined', mrUrl: proposalUrl(entry.iid), declined: declineOf(shareProposal(entry)) }
+    if (entry?.state === 'closed' && !entry.withdrawnBy) return { state: 'declined', mrUrl: proposalUrl(entry.iid), declined: declineOf(shareProposal(entry, share.instance)) }
     return { state: 'none' }
 }
 
@@ -159,7 +166,7 @@ function bundleOf(share: PlayedShare, merged: PlayedProposal): BundleStatus {
     const removalState = removal && {
         state: removal.state,
         mrUrl: proposalUrl(removal.iid),
-        ...(removal.state === 'closed' && !removal.withdrawnBy ? { declined: declineOf(shareProposal(removal)) } : {}),
+        ...(removal.state === 'closed' && !removal.withdrawnBy ? { declined: declineOf(shareProposal(removal, share.instance)) } : {}),
     }
     if (removal?.state === 'merged') return { state: 'none', reason: 'no-package', detail: 'Im Ablageort liegt kein Paket mehr für diese Version', removal: removalState }
     return {
@@ -178,7 +185,7 @@ export function rowOf(share: PlayedShare, target: ExportTarget = PLAYED_TARGET):
     const listedPackage = bundle?.state === 'on-base'
     const [text] = newest(share.proposals, 'text')
     const catalog = listedPackage ? catalogOf(share) : undefined
-    const textChange = text && text.state !== 'merged' && catalog?.state === 'listed' ? factsOf(text) : undefined
+    const textChange = text && text.state !== 'merged' && catalog?.state === 'listed' ? factsOf(text, share.instance) : undefined
     return {
         key: `${target.key}#${bundleBranch(share.slug, share.version)}`,
         targetKey: target.key,
@@ -193,7 +200,7 @@ export function rowOf(share: PlayedShare, target: ExportTarget = PLAYED_TARGET):
         ...(catalog ? { catalog, packageId: packageIdOf(share) } : {}),
         source: { kind: 'dataset', ...(share.datasetId ? { id: share.datasetId } : {}), instance: share.instance },
         proposedBy: mr.proposedBy,
-        proposals: share.proposals.filter((proposal) => proposal.kind !== 'text').map((proposal) => shareProposal(proposal) as ShareProposal),
+        proposals: share.proposals.filter((proposal) => proposal.kind !== 'text').map((proposal) => shareProposal(proposal, share.instance) as ShareProposal),
         ...(textChange ? { textChange } : {}),
     }
 }

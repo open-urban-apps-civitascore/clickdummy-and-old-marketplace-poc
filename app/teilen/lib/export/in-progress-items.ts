@@ -1,8 +1,8 @@
-import { declinedBy, declinedOn, reasonLine, reasonWords, type Decline } from '@teilen/lib/export/declines'
+import { DECLINE_DAYS, declinedBy, declinedOn, reasonLine, reasonWords, type Decline } from '@teilen/lib/export/declines'
 import { verificationLabel } from '@teilen/lib/export/labels'
 import { draftStartedOn, type ShareDraft } from '@teilen/lib/export/share-drafts'
 import type { SharedPackageRow } from '@teilen/lib/export/share-listing'
-import { isNewerVersion, sentence, STAGES, type ShareProgress, type StageKey, type StageState } from '@teilen/lib/export/share-stages'
+import { IN_REVIEW, isNewerVersion, PHASES, phasesOf, phaseTitle, PROPOSAL_AT, sentence, type ShareProgress, type StageKey, type StageState } from '@teilen/lib/export/share-stages'
 import { mergeRequestRef, reviewChangeUrl } from '@teilen/lib/export/share-state'
 import type { ShareOutcome, TabRow, TurnedDown } from '@teilen/lib/export/share-tabs'
 import { newVersionHref, resumeHref } from '@teilen/lib/export/wizard-address'
@@ -117,13 +117,6 @@ export const GROUP_TITLES: Record<InProgressGroup, string> = {
     unreadable: 'Stand nicht lesbar',
 }
 
-/** No lead for „Stand nicht lesbar“: its rows say themselves what failed. */
-export const GROUP_LEADS: Partial<Record<InProgressGroup, string>> = {
-    yours: 'Hier liegt der nächste Schritt bei dir - in jeder Zeile steht, welcher.',
-    // Names the operator too, so the lead is true of every row in the group.
-    others: 'Hier ist gerade jemand anderes dran - meist das Katalog-Team, manchmal jemand aus deiner Instanz oder der Betrieb. In jeder Zeile steht, woran es hängt.',
-}
-
 export function groupOf(item: InProgressItem): InProgressGroup {
     if (item.kind === 'shared' && item.outcome === 'unreadable') return 'unreadable'
     return turnOf(item) === 'yours' ? 'yours' : 'others'
@@ -147,6 +140,11 @@ export function keptPlaces(seen: readonly Placed[], next: readonly Placed[]): Pl
     )
     const placed = keys.map((key) => ({ key, group: groups.get(key) as InProgressGroup }))
     return GROUP_ORDER.flatMap((group) => placed.filter((place) => place.group === group))
+}
+
+/** Held places outlast only a reading the list asked for itself: after any other, every row takes its true group. */
+export function heldAfterReading(held: Placed[] | null, askedByList: boolean): Placed[] | null {
+    return askedByList ? held : null
 }
 
 /** As `withSlot`, within the slot's group. */
@@ -185,6 +183,8 @@ export interface RowAction {
     /** `button`: the row's move, `primary` when it is the person's own; `link`: GitLab while others have it; `quiet`: a ghost action. */
     look: 'primary' | 'button' | 'link' | 'quiet'
     href?: string
+    /** Instead of `ACTION_LABELS`. */
+    label?: string
 }
 
 export const ACTION_LABELS: Record<ActionKind, string> = {
@@ -219,17 +219,16 @@ export interface RowView {
     main?: RowAction
     quiet: RowAction[]
     earlier?: string
+    /** On a "no" that uses the version up: until when the row stays listed. */
+    stays?: string
 }
 
 const MARK_OF: Record<StageState, TrackMark> = { done: 'done', current: 'yours', waiting: 'waiting', blocked: 'problem', declined: 'problem', later: 'later' }
 
 function trackOf(states: Record<StageKey, StageState>, override: Partial<Record<StageKey, TrackMark>> = {}): TrackStep[] {
-    return STAGES.map((stage) => ({ label: stage.short, mark: override[stage.key] ?? MARK_OF[states[stage.key]] }))
-}
-
-function stepName(key: StageKey): string {
-    const index = STAGES.findIndex((stage) => stage.key === key)
-    return `${STAGES[index].short} (${index + 1} von ${STAGES.length})`
+    const mark = (key: StageKey): TrackMark => override[key] ?? MARK_OF[states[key]]
+    const marks = phasesOf({ propose: mark('propose'), review: mark('review'), catalog: mark('catalog'), listing: mark('listing') })
+    return PHASES.map((phase) => ({ label: phaseTitle(phase, marks[phase.key] === 'done'), mark: marks[phase.key] }))
 }
 
 export function whoseMove(item: InProgressItem, move?: string): string | undefined {
@@ -300,6 +299,13 @@ export const changeNoteOf = (version: string, change: Decline): ReasonLine => ({
     link: proposalLink(change),
 })
 
+/** As `declineIsCurrent` counts the days; „Beendet“ lists the "no" from the start. */
+function staysOf(declined: TabRow['declined']): { stays?: string } {
+    const closed = declined?.current ? timeOf(declined.decline.closedAt) : undefined
+    if (closed === undefined) return {}
+    return { stays: `Bleibt bis ${DAY.format(closed + DECLINE_DAYS * 24 * 60 * 60 * 1000)} in dieser Liste und dauerhaft unter „Beendet“.` }
+}
+
 const afterNo = (decline: Decline | undefined, then: string) => (decline?.reason.kind === 'none' ? then : `Grund lesen und ${then}`)
 
 const EARLIER_NO: Record<TurnedDown, string> = { package: 'nicht angenommen', entry: 'Katalog-Eintrag nicht angenommen' }
@@ -366,6 +372,7 @@ function rowViewOf(item: InProgressItem, datasets: DatasetsHere): RowView {
     }
     const track = trackOf(progress.states)
     const gitlab = (href: string | undefined): RowAction => ({ kind: 'gitlab', look: 'link', href: href ?? row.bundleMr.url })
+    const proposal = (stage: 'review' | 'listing', href: string | undefined): RowAction => ({ ...gitlab(href), label: `${PROPOSAL_AT[stage]?.name} ansehen` })
     const withdraw: RowAction = { kind: 'withdraw', look: 'quiet' }
     const newVersion: RowAction = { kind: 'new-version', look: 'quiet', href: newVersionOf(row, datasets) }
     const plain = (text: string, link?: RowStatus['link']): RowStatus => ({ text, tone: 'plain', ...(link ? { link } : {}) })
@@ -383,7 +390,7 @@ function rowViewOf(item: InProgressItem, datasets: DatasetsHere): RowView {
                 quiet: [],
             }
         case 'in-review':
-            return { ...base, track, status: plain(withRef(dash(stepName('review'), who), row.bundleMr.url)), main: gitlab(row.bundleMr.url), quiet: [withdraw] }
+            return { ...base, track, status: plain(withRef(dash(IN_REVIEW.package, who), row.bundleMr.url)), main: proposal('review', row.bundleMr.url), quiet: [withdraw] }
         case 'change-in-review':
             return { ...base, track, status: plain(withRef(dash('Änderung am angenommenen Paket', who), row.bundleMr.url)), main: gitlab(row.bundleMr.url), quiet: [withdraw] }
         case 'removal-pending':
@@ -402,7 +409,11 @@ function rowViewOf(item: InProgressItem, datasets: DatasetsHere): RowView {
                 ...base,
                 track,
                 status: plain(
-                    dot(`${stepName('catalog')} - Paket angenommen${changed ? ', das Katalog-Team hat dabei etwas geändert' : ''}`, whoseMove(item, 'Katalog-Eintrag vorschlagen')),
+                    // The entry is asked for here, so it is said here what it is for.
+                    dot(
+                        `Paket angenommen${changed ? ', das Katalog-Team hat dabei etwas geändert' : ''} - damit andere es finden, fehlt noch der Katalog-Eintrag`,
+                        whoseMove(item, 'Katalog-Eintrag vorschlagen'),
+                    ),
                     changed ? { label: 'Änderung ansehen', href: reviewChangeUrl(merged) } : undefined,
                 ),
                 main: { kind: 'propose-entry', look: 'button' },
@@ -434,18 +445,18 @@ function rowViewOf(item: InProgressItem, datasets: DatasetsHere): RowView {
             return {
                 ...base,
                 track: trackOf(progress.states, { catalog: 'waiting' }),
-                status: plain(`${stepName('catalog')} - wartet auf den Betrieb`),
+                status: plain('Paket angenommen - der Katalog-Eintrag wartet auf den Betrieb'),
                 quiet: [newVersion, withdraw],
             }
         case 'entry-in-review':
-            return { ...base, track, status: plain(withRef(dash(stepName('listing'), who), row.catalog?.mrUrl)), main: gitlab(row.catalog?.mrUrl), quiet: [withdraw] }
+            return { ...base, track, status: plain(withRef(dash(IN_REVIEW.entry, who), row.catalog?.mrUrl)), main: proposal('listing', row.catalog?.mrUrl), quiet: [withdraw] }
         case 'brings-back':
             return {
                 ...base,
                 track,
                 status: plain(
                     dot(
-                        `${stepName('listing')} - das Katalog-Team hat diese Version aus dem Katalog genommen, der offene Vorschlag würde sie zurückbringen`,
+                        'Das Katalog-Team hat diese Version aus dem Katalog genommen, der offene Vorschlag würde sie zurückbringen',
                         whoseMove(item, 'Vorschlag zurückziehen'),
                     ),
                     row.catalog?.mrUrl ? { label: 'Vorschlag ansehen', href: row.catalog.mrUrl } : undefined,
@@ -458,8 +469,9 @@ function rowViewOf(item: InProgressItem, datasets: DatasetsHere): RowView {
             return {
                 ...base,
                 ...told,
+                ...staysOf(item.declined),
                 track,
-                status: plain(dot(`${stepName('review')} - nicht angenommen${on}`, whoseMove(item, afterNo(decline, 'eine neue Version teilen')))),
+                status: plain(dot(`Paket nicht angenommen${on}`, whoseMove(item, afterNo(decline, 'eine neue Version teilen')))),
                 main: { ...newVersion, look: 'button' },
                 quiet: [],
             }
@@ -468,8 +480,9 @@ function rowViewOf(item: InProgressItem, datasets: DatasetsHere): RowView {
             return {
                 ...base,
                 ...told,
+                ...staysOf(item.declined),
                 track,
-                status: plain(dot(`${stepName('listing')} - nicht angenommen${on}`, whoseMove(item, afterNo(decline, 'bei Bedarf eine neue Version teilen')))),
+                status: plain(dot(`Katalog-Eintrag nicht angenommen${on}`, whoseMove(item, afterNo(decline, 'bei Bedarf eine neue Version teilen')))),
                 main: { ...newVersion, look: 'button' },
                 quiet: mayWithdraw(row) ? [withdraw] : [],
             }
@@ -503,7 +516,7 @@ function rowViewOf(item: InProgressItem, datasets: DatasetsHere): RowView {
                 ...(takenOut ? { reasons: [{ text: `Zuletzt stand Version ${takenOut.version} im Katalog.${reason}` }, ...change] } : {}),
                 track,
                 // Worded as `takenOutBlocker` in the wizard.
-                status: plain(`${stepName('catalog')} - der ganze Eintrag ist aus dem Katalog genommen · weiter geht es erst, wenn das Katalog-Team ihn wieder freigibt`),
+                status: plain('Der ganze Eintrag ist aus dem Katalog genommen · weiter geht es erst, wenn das Katalog-Team ihn wieder freigibt'),
                 main: gitlab(row.bundleMr.url),
                 quiet: mayWithdraw(row) ? [withdraw] : [],
             }

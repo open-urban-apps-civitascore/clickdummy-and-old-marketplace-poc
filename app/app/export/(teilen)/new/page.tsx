@@ -24,7 +24,7 @@ export default async function NewSharePage() {
             </Link>
             <PageHeader
                 title="Neues Paket teilen"
-                lead="Aus einem Datensatz dieser Instanz wird ein Paket. Nach zwei Prüfungen durch das Katalog-Team steht es im Katalog als Anwendungsfall. Die Daten selbst bleiben hier."
+                lead="Aus einem Datensatz dieser Instanz wird ein Paket. Nach der Prüfung durch das Katalog-Team steht es im Katalog als Anwendungsfall. Die Daten selbst bleiben hier."
             />
             <ExportPanel
                 sources={exportSources(datasets, PLAYED_INSTALLATIONS, PLAYED_CATALOG)}

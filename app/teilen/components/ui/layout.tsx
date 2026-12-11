@@ -114,10 +114,15 @@ export function Panel({
     icon,
     aside,
     footer,
+    id,
+    titleAs: Title = 'h3',
     className,
     children,
 }: {
     title?: string
+    id?: string
+    /** `h2` where the page has no section heading above the card. */
+    titleAs?: 'h2' | 'h3'
     /** A Lucide icon element, or an `IconTile`. */
     icon?: ReactNode
     aside?: ReactNode
@@ -126,13 +131,16 @@ export function Panel({
     className?: string
     children?: ReactNode
 }) {
+    const headingId = id && title ? `${id}-title` : undefined
     return (
-        <section className={cn('flex flex-col gap-3 rounded-lg border bg-card p-5', className)}>
+        <section id={id} aria-labelledby={headingId} className={cn('flex flex-col gap-3 rounded-lg border bg-card p-5', className)}>
             {title && (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                         {icon}
-                        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+                        <Title id={headingId} className="text-sm font-semibold text-foreground">
+                            {title}
+                        </Title>
                     </div>
                     {aside && <div className="shrink-0">{aside}</div>}
                 </div>
