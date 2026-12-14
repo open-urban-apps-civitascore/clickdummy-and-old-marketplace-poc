@@ -71,6 +71,14 @@ export const PLAYED_DATASETS: PlayedDataset[] = [
         warnings: ['Zur Datenquelle „Parkhaus-Schnittstelle“ gibt es keine Datenstruktur - das Paket hätte keine Beschreibung seiner Daten.'],
     },
     {
+        id: 'test',
+        name: 'test',
+        description: '',
+        status: 'DRAFT',
+        artifacts: [],
+        demo: [],
+    },
+    {
         id: 'spielplaetze',
         name: 'Spielplätze',
         description: 'Spielplätze mit Ausstattung und Altersgruppe.',

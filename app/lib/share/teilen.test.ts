@@ -51,7 +51,7 @@ describe("Teilen, played", () => {
       assert.ok(html.includes(`>${part.title.replace("&", "&amp;")}</h3>`), part.title);
     }
     assert.match(html, /1 von 2 ausgefüllt/);
-    assert.doesNotMatch(html, /inert/);
+    assert.doesNotMatch(html, /inert|lucide-circle |Bilder|HTTPS/);
   });
 
   it("drafts demo data only on request", () => {

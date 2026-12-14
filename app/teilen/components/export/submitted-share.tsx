@@ -4,17 +4,40 @@ import { ProposalOutcome } from '@teilen/components/export/catalog-proposal'
 import { ShareSteps } from '@teilen/components/export/share-steps'
 import { InProgressLink } from '@teilen/components/export/source-picker'
 import { Button, buttonClass } from '@teilen/components/ui/button'
+import { Section } from '@teilen/components/ui/layout'
 import { Notice, Pending } from '@teilen/components/ui/notice'
 import type { ExportActionResult } from '@teilen/lib/export-actions'
 import { declinedProposal, declineOf, removalDeclineShown } from '@teilen/lib/export/declines'
 import type { SharedPackageRow } from '@teilen/lib/export/share-listing'
 import { rowOutcome, rowProgress, turnedDown } from '@teilen/lib/export/share-tabs'
 import { newVersionHref, type SubmittedVersion } from '@teilen/lib/export/wizard-address'
+import { catalogEntryHref } from '@teilen/lib/use-case-catalog/path'
 
 /** Another instance may use the same name: the row from this dataset comes first. */
 export function submittedRow(rows: readonly SharedPackageRow[], shared: SubmittedVersion, datasetId: string): SharedPackageRow | undefined {
     const same = rows.filter((row) => row.slug === shared.slug && row.version === shared.version)
     return same.find((row) => row.source?.id === datasetId) ?? same[0]
+}
+
+/** The end of a share: the version is in the catalogue. */
+export function ListedShare({ name, version, packageId }: { name: string; version: string; packageId?: string }) {
+    return (
+        <Section title={`„${name}“ ist jetzt im Katalog`}>
+            <Notice tone="success" live>
+                Version {version} ist geprüft und veröffentlicht. Andere Kommunen können den Anwendungsfall jetzt finden und nachnutzen.
+            </Notice>
+            <div className="flex flex-wrap gap-2">
+                {packageId && (
+                    <Link href={catalogEntryHref(packageId)} className={buttonClass('primary')}>
+                        Im Katalog ansehen
+                    </Link>
+                )}
+                <Link href="/export/shared" className={buttonClass('secondary')}>
+                    Fertig
+                </Link>
+            </div>
+        </Section>
+    )
 }
 
 /** Step 3 of a share already submitted, from GitLab alone: after a reload the form is gone. */
@@ -55,6 +78,7 @@ export function SubmittedShare({
     const ended = progress.states.propose === 'later'
     const { bundle, catalog } = row
     const shareOutcome = rowOutcome(row, progress)
+    if (shareOutcome === 'listed') return <ListedShare name={row.displayName} version={row.version} packageId={row.packageId} />
     // The listing reads a package only once it is merged: a "no" to it stands on its proposal.
     const packageNo = shareOutcome === 'declined' ? declinedProposal(row.proposals ?? [], 'bundle') : undefined
     return (

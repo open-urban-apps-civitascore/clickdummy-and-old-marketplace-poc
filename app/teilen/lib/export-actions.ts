@@ -257,10 +257,10 @@ export async function proposeSharedCatalogEntry(_targetKey: string, slug: string
     return answer
 }
 
-export async function inspectExportSource(datasetId: string): Promise<{ artifacts: InventoryArtifact[]; warnings: string[]; error?: string; demo?: DemoInventory }> {
+export async function inspectExportSource(datasetId: string): Promise<{ artifacts: InventoryArtifact[]; warnings: string[]; error?: string; demo?: DemoInventory; portalHref?: string }> {
     const dataset = playedDataset(datasetId)
     if (!dataset) return played({ artifacts: [], warnings: [], error: 'Ungültige Auswahl.' })
-    return played({ artifacts: dataset.artifacts, warnings: dataset.warnings ?? [], demo: { sources: dataset.demo, simulatorUi: PLAYED_SIMULATOR } }, 500)
+    return played({ artifacts: dataset.artifacts, warnings: dataset.warnings ?? [], demo: { sources: dataset.demo, simulatorUi: PLAYED_SIMULATOR }, portalHref: `${HERE}/datasets/${dataset.id}` }, 500)
 }
 
 export async function adjustDemoInSimulator(_datasetId: string, sourceId: string): Promise<{ href: string } | { error: string }> {

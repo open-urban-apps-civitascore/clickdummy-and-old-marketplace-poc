@@ -74,8 +74,7 @@ export const METADATA_GROUPS: { title: string; fields: MetadataField[] }[] = [
     title: "Wirkungslogik",
     fields: LOGIC_MODEL_STEPS.map((step) => ({
       path: `implementation.logicModel.${step.key}`,
-      label: `${step.label} - ${step.gloss}`,
-      hint: step.hint,
+      label: `${step.term} - ${step.question}`,
       kind: "multiline" as const,
     })),
   },

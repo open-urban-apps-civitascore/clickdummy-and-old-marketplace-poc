@@ -11,6 +11,7 @@ const CLOCK = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-dig
 
 /** A younger reading is left alone: one way back to the page fires more than one event. */
 export const REREAD_AFTER_MS = 5_000
+const REREAD_WAITING_MS = 20_000
 
 /** Whether a return to the page reads GitLab again. `askedAt`: when the page last asked by itself. */
 export function rereadDue({ readAt, askedAt, pending, now }: { readAt?: number; askedAt?: number; pending: boolean; now: number }): boolean {
@@ -19,7 +20,7 @@ export function rereadDue({ readAt, askedAt, pending, now }: { readAt?: number; 
 }
 
 /** Back from GitLab in another tab or window: the lists are read again, so nobody has to look for the button. */
-function useRereadOnReturn(enabled: boolean, readAt: string | undefined, pending: boolean, reload: () => void) {
+export function useRereadOnReturn(enabled: boolean, readAt: string | undefined, pending: boolean, reload: () => void) {
     const askedAt = useRef<number | undefined>(undefined)
     useEffect(() => {
         if (!enabled) return
@@ -37,6 +38,17 @@ function useRereadOnReturn(enabled: boolean, readAt: string | undefined, pending
             window.removeEventListener('focus', back)
         }
     }, [enabled, readAt, pending, reload])
+}
+
+/** While a share waits for the catalogue team, an open page keeps reading, so the arrival shows by itself. */
+export function useRereadWhileWaiting(waiting: boolean, reload: () => void) {
+    useEffect(() => {
+        if (!waiting) return
+        const timer = setInterval(() => {
+            if (document.visibilityState === 'visible') reload()
+        }, REREAD_WAITING_MS)
+        return () => clearInterval(timer)
+    }, [waiting, reload])
 }
 
 /** The time of the last reading and a quiet button; server-renderable, for the bar and its tests. */
