@@ -352,10 +352,10 @@ const RAW_INDEX = {
           "note": "Ohne eigene Sensorik: die Kosten decken das Anlegen der Datenstruktur und die Ersterfassung des Bestands, nicht die Pflege im Feld."
         },
         "logicModel": {
-          "input": "Vorhandene Baumliste aus dem Grünflächenamt, ein Nachmittag Abstimmung über die Felder, kein zusätzliches Personal.",
-          "output": "Ein gemeinsamer Baumkataster-Datensatz mit Kartenansicht und Auskunftsseite.",
-          "outcome": "Bauhof und Grünflächenamt arbeiten auf demselben Stand statt auf zwei getrennten Tabellen.",
-          "impact": "Baumbestand und Pflegezustand werden für Verwaltung und Öffentlichkeit nachvollziehbar."
+          "input": "Baumliste aus dem Grünflächenamt\nEin Nachmittag Abstimmung über die Felder",
+          "output": "Ein gemeinsames Baumkataster\nKarte aller Bäume\nAuskunftsseite",
+          "outcome": "Bauhof und Grünflächenamt arbeiten auf demselben Stand\nKeine zwei getrennten Tabellen mehr",
+          "impact": "Baumbestand und Pflege sind für alle nachvollziehbar"
         },
         "collaboration": {
           "wanted": true,
@@ -413,6 +413,22 @@ const RAW_INDEX = {
         "datasetId": "urn:core:platform:civitas:dataset:common:Baumkataster-Starter:1.0.0",
         "note": "Beim Installieren legt der Marketplace die Artefakte (DataStructure + DataSet) über das CivitasCore Portal-Backend an, falls sie noch nicht existieren, und durchläuft den DataSet-Lebenszyklus (stage → release)."
       },
+      "howItWorks": {
+        "source": {"title": "Baumliste des Grünflächenamts", "note": "Eine Tabelle in Ihrer Datenbank"},
+        "pipeline": {"title": "Baumliste übernehmen", "note": "Liest neue und geänderte Bäume ein"},
+        "storage": {"title": "Tabelle mit Standorten", "note": "In der Geodatenbank (PostGIS)"},
+        "fields": [
+          { "from": "treeId", "to": "Baumnummer" },
+          { "from": "species", "to": "Baumart" },
+          { "from": "plantedAt", "to": "Gepflanzt" },
+          { "from": "location", "to": "Standort" }
+        ],
+        "samples": [
+          ["B-0412", "Winterlinde", "1998", "Marktplatz"],
+          ["B-0987", "Spitzahorn", "2012", "Schulstraße"],
+          ["B-1203", "Feldahorn", "2021", "Stadtpark"]
+        ]
+      },
       "deploymentRef": {
         "url": "https://gitlab.com/civitascore-openurbanapps/commune-musterbach-kiez-baumkataster",
         "ref": "2d7b7fd3f4e675bf85c321dd43699c4ed6fcc286",
@@ -440,7 +456,7 @@ const RAW_INDEX = {
           "summary": "Bürgerinnen finden den Baum vor ihrer Tür, sehen Art, Pflanzjahr und Kronendurchmesser per Klick.",
           "requiresAddon": "Geoportal",
           "via": "OWS-Route /karte",
-          "urlTemplate": "https://geoportal.musterstadt.de/?layers={datasetId}"
+          "urlTemplate": "https://geoportal.musterstadt.example/?layers={datasetId}"
         },
         {
           "kind": "chatbot",
@@ -513,10 +529,10 @@ const RAW_INDEX = {
           "note": "Aufbau enthält Hardware und Montage der Dialog-Displays; laufend bleiben Mobilfunk, Wartung und Datenpflege."
         },
         "logicModel": {
-          "input": "Zwölf Dialog-Displays, Anbindung ans LoRaWAN-Netz der Stadtwerke, Einrichtung der Datenstrecke, Personal aus Tiefbauamt und Verkehrsplanung.",
-          "output": "Ein Dashboard mit Fahrzeugzahlen und Geschwindigkeiten je Zählstelle sowie eine öffentliche Karte der Standorte.",
-          "outcome": "Die Verkehrsplanung diskutiert Tempo-30-Anträge mit Messwerten statt mit Schätzungen aus der Bürgerschaft.",
-          "impact": "Entscheidungen über Verkehrsberuhigung werden begründbar und im Rat nachvollziehbar."
+          "input": "Zwölf Dialog-Displays an der Straße\nLoRaWAN-Netz der Stadtwerke\nPersonal aus Tiefbauamt und Verkehrsplanung",
+          "output": "Dashboard mit Fahrzeugen und Tempo je Zählstelle\nÖffentliche Karte der Standorte",
+          "outcome": "Über Tempo 30 wird mit Messwerten gesprochen, nicht mit Schätzungen",
+          "impact": "Entscheidungen zur Verkehrsberuhigung sind begründet\nDer Rat kann sie nachvollziehen"
         },
         "collaboration": {
           "wanted": false
@@ -572,6 +588,23 @@ const RAW_INDEX = {
           "description": "Geokoordinate (lat/lon), gemeinsam genutztes Plattform-Element."
         }
       ],
+      "howItWorks": {
+        "source": {"title": "Dialog-Displays an der Straße", "note": "Melden jede Zählung über MQTT"},
+        "pipeline": {"title": "Zählwerte übernehmen", "note": "Ordnet jede Meldung ihrer Zählstelle zu"},
+        "storage": {"title": "Messreihe je Zählstelle", "note": "Im FROST-Server der Plattform"},
+        "fields": [
+          { "from": "counterId", "to": "Zählstelle" },
+          { "from": "timestamp", "to": "Zeitpunkt" },
+          { "from": "vehicleCount", "to": "Fahrzeuge" },
+          { "from": "avgSpeedKmh", "to": "Tempo im Schnitt" },
+          { "from": "direction", "to": "Richtung" }
+        ],
+        "samples": [
+          ["Hafen", "11.12., 08:00", "28", "31,8 km/h", "stadteinwärts"],
+          ["Promenade", "11.12., 08:00", "40", "25,7 km/h", "stadtauswärts"],
+          ["Ring", "11.12., 08:00", "120", "43,8 km/h", "stadtauswärts"]
+        ]
+      },
       "deploymentRef": {
         "url": "https://gitlab.com/civitascore-openurbanapps/commune-musterhausen-trafficcounter",
         "ref": "b95660bc21b90c67f13bae25ef8452c9a8293227",
@@ -620,7 +653,7 @@ const RAW_INDEX = {
           "summary": "Wochenverlauf, Tagesspitzen, Vergleich der Standorte — die Ansicht für Fachamt und Rat.",
           "requiresAddon": "Superset",
           "via": "Zeitreihen-API dieses Datensatzes",
-          "urlTemplate": "https://superset.musterstadt.de/dashboard/verkehr-{datasetId}"
+          "urlTemplate": "https://superset.musterstadt.example/dashboard/verkehr-{datasetId}"
         },
         {
           "kind": "masterportal",
@@ -642,7 +675,7 @@ const RAW_INDEX = {
           "kind": "api",
           "label": "Zählwerte als Zeitreihen-API",
           "standard": "STA",
-          "urlTemplate": "https://api.civitas.musterstadt.de/datasets/{datasetId}/Datastreams",
+          "urlTemplate": "https://api.civitas.musterstadt.example/datasets/{datasetId}/Datastreams",
           "note": "SensorThings-API — mit Standardwerkzeugen abfragbar, ohne Export."
         },
         {
@@ -725,10 +758,10 @@ const RAW_INDEX = {
           "note": "Die Messstationen waren bereits vorhanden; abgebildet ist nur der Aufwand, sie an die Plattform anzubinden."
         },
         "logicModel": {
-          "input": "Bestehende Messstationen, Anbindung über MQTT, wenige Tage Einrichtung im Umweltamt.",
-          "output": "Wochenverlauf und Tageswerte der Luftqualität als Dashboard und als Auskunftsseite.",
-          "outcome": "Anfragen aus der Bürgerschaft werden mit einem Link beantwortet statt mit einer Einzelauswertung.",
-          "impact": "Die Belastungslage in den Wohngebieten ist dauerhaft öffentlich einsehbar."
+          "input": "Messstationen, die es schon gab\nWenige Tage Einrichtung im Umweltamt",
+          "output": "Dashboard mit Wochenverlauf und Tageswerten\nÖffentliche Seite zur Luftqualität",
+          "outcome": "Auf Anfragen reicht ein Link\nKeine Einzelauswertungen mehr",
+          "impact": "Wie belastet die Wohngebiete sind, ist dauerhaft öffentlich"
         },
         "collaboration": {
           "wanted": true,
@@ -778,6 +811,22 @@ const RAW_INDEX = {
           "description": "Geokoordinate (lat/lon), gemeinsam genutztes Plattform-Element."
         }
       ],
+      "howItWorks": {
+        "source": {"title": "Messstationen in der Stadt", "note": "Melden ihre Werte über MQTT"},
+        "pipeline": {"title": "Messwerte übernehmen", "note": "Ordnet jeden Wert seiner Station zu"},
+        "storage": {"title": "Messreihe je Station", "note": "Im FROST-Server der Plattform"},
+        "fields": [
+          { "from": "stationId", "to": "Messstation" },
+          { "from": "timestamp", "to": "Zeitpunkt" },
+          { "from": "pm25", "to": "Feinstaub PM2.5" },
+          { "from": "pm10", "to": "Feinstaub PM10" }
+        ],
+        "samples": [
+          ["Marktplatz", "11.12., 08:00", "9 µg/m³", "17 µg/m³"],
+          ["Hauptstraße", "11.12., 08:00", "14 µg/m³", "28 µg/m³"],
+          ["Stadtpark", "11.12., 08:00", "6 µg/m³", "11 µg/m³"]
+        ]
+      },
       "deploymentRef": {
         "url": "https://gitlab.com/civitascore-openurbanapps/commune-musterhausen-feinstaub",
         "ref": "5236fb9231f161cf770fb286e71140ac9d7f856e",
@@ -805,7 +854,7 @@ const RAW_INDEX = {
           "summary": "Grenzwertüberschreitungen je Messstelle, als Bericht für die Umweltverwaltung.",
           "requiresAddon": "Superset",
           "via": "Zeitreihen-API dieses Datensatzes",
-          "urlTemplate": "https://superset.musterstadt.de/dashboard/luft-{datasetId}"
+          "urlTemplate": "https://superset.musterstadt.example/dashboard/luft-{datasetId}"
         },
         {
           "kind": "app",
@@ -826,7 +875,7 @@ const RAW_INDEX = {
           "kind": "api",
           "label": "Messwerte als Zeitreihen-API",
           "standard": "STA",
-          "urlTemplate": "https://api.civitas.musterstadt.de/datasets/{datasetId}/Observations"
+          "urlTemplate": "https://api.civitas.musterstadt.example/datasets/{datasetId}/Observations"
         },
         {
           "kind": "dashboard",
@@ -860,10 +909,10 @@ const RAW_INDEX = {
         "parties": { "stakeholders": ["Umweltamt Musterstadt", "Schulamt Musterstadt"] },
         "resources": { "costBand": "m", "setupCost": "m", "runningCost": "s", "effortBand": "m", "funding": "Smart-City-Fördermittel der Stadt Musterstadt" },
         "logicModel": {
-          "input": "Zwölf Temperaturfühler, ein Sommer Messung, Abstimmung mit Umwelt- und Schulamt.",
-          "output": "Eine Karte der heißesten Orte am Nachmittag.",
-          "outcome": "Schattenplätze und Trinkbrunnen entstehen dort, wo es am heißesten wird.",
-          "impact": "Weniger Hitzebelastung für Kinder und ältere Menschen in der Innenstadt."
+          "input": "Zwölf Temperaturfühler\nEin Sommer Messung\nAbstimmung mit Umwelt- und Schulamt",
+          "output": "Karte der heißesten Orte am Nachmittag",
+          "outcome": "Schattenplätze und Trinkbrunnen entstehen dort, wo es am heißesten wird",
+          "impact": "Weniger Hitzebelastung für Kinder und ältere Menschen"
         },
         "reference": {
           "url": "https://musterstadt.example/smart-city/hitzeinseln",
@@ -896,10 +945,10 @@ const RAW_INDEX = {
         "parties": { "stakeholders": ["Grünflächenamt Musterstadt", "Bürgerverein Altstadt"] },
         "resources": { "costBand": "s", "setupCost": "s", "runningCost": "s", "effortBand": "m", "funding": "Haushaltsmittel der Stadt Musterstadt" },
         "logicModel": {
-          "input": "Das Baumkataster, eine Kartenansicht und ein Aufruf über den Bürgerverein.",
-          "output": "Eine Karte der Patenbäume mit ihrem Wasserbedarf.",
-          "outcome": "Der Bauhof gießt gezielt die Bäume, die keine Paten haben.",
-          "impact": "Mehr junge Straßenbäume überstehen ihre ersten Sommer."
+          "input": "Das Baumkataster\nEine Kartenansicht\nEin Aufruf über den Bürgerverein",
+          "output": "Karte der Patenbäume mit ihrem Wasserbedarf",
+          "outcome": "Der Bauhof gießt gezielt die Bäume ohne Paten",
+          "impact": "Mehr junge Straßenbäume überstehen ihre ersten Sommer"
         },
         "reference": {
           "url": "https://musterstadt.example/smart-city/giesspatenschaften",
@@ -931,10 +980,10 @@ const RAW_INDEX = {
         "parties": { "stakeholders": ["Umweltamt Musterhausen"] },
         "resources": { "costBand": "m", "setupCost": "m", "runningCost": "s", "effortBand": "s", "funding": "Noch offen" },
         "logicModel": {
-          "input": "Vier Lärmsensoren an den Standorten der Zählstellen.",
-          "output": "Lärmpegel neben Verkehrszählung und Feinstaubwerten.",
-          "outcome": "Der Stadtrat sieht, ob Tempo 30 Lärm und Luft zugleich verbessert.",
-          "impact": "Ruhigere und gesündere Wohnstraßen an der Hauptstraße."
+          "input": "Vier Lärmsensoren an den Zählstellen",
+          "output": "Lärmpegel neben Verkehr und Feinstaub, in einer Ansicht",
+          "outcome": "Der Stadtrat sieht, ob Tempo 30 Lärm und Luft zugleich verbessert",
+          "impact": "Ruhigere und gesündere Wohnstraßen an der Hauptstraße"
         },
         "reference": {
           "url": "https://musterhausen.example/digitales/laermmessung",
@@ -999,10 +1048,10 @@ const RAW_INDEX = {
           "note": "Der Aufwand steckt in den Absprachen mit den Meldebehörden und der Pendlerstatistik, nicht in der Technik."
         },
         "logicModel": {
-          "input": "Melderegister, Pendlerstatistik des Landesamts und gemeldete Hotelübernachtungen.",
-          "output": "Tag- und Nachtbevölkerung je Gemeinde, monatlich, als Tabelle und Karte.",
-          "outcome": "Evakuierung und Betreuung werden mit den Menschen geplant, die tatsächlich vor Ort sind.",
-          "impact": "Im Ereignisfall gehen Kräfte dorthin, wo die meisten Menschen sind."
+          "input": "Melderegister\nPendlerstatistik des Landesamts\nGemeldete Hotelübernachtungen",
+          "output": "Bevölkerung je Gemeinde bei Tag und bei Nacht\nMonatlich neu, als Tabelle und Karte",
+          "outcome": "Evakuierung und Betreuung werden mit den Menschen geplant, die wirklich vor Ort sind",
+          "impact": "Im Ereignisfall gehen Kräfte dorthin, wo die meisten Menschen sind"
         },
         "collaboration": {
           "wanted": true,
@@ -1111,10 +1160,10 @@ const RAW_INDEX = {
           "note": "Die Feuerwehren prüfen ihre Entnahmestellen einmal im Jahr; dabei werden die Daten gleich mit aktualisiert."
         },
         "logicModel": {
-          "input": "Hydrantenplan des Wasserversorgers und die Listen der Feuerwehren zu Brunnen und Teichen.",
-          "output": "Eine Karte aller Löschwasserentnahmestellen mit Nennleistung und Füllzeiten.",
-          "outcome": "Einsatzleitungen sehen auf einen Blick, wo wie viel Löschwasser zu holen ist.",
-          "impact": "Weniger Zeitverlust bei Bränden in Gebieten ohne dichtes Hydrantennetz."
+          "input": "Hydrantenplan des Wasserversorgers\nListen der Feuerwehren zu Brunnen und Teichen",
+          "output": "Karte aller Entnahmestellen\nLeistung und Füllzeit je Stelle",
+          "outcome": "Einsatzleitungen sehen sofort, wo wie viel Löschwasser zu holen ist",
+          "impact": "Weniger Zeitverlust bei Bränden außerhalb des Hydrantennetzes"
         },
         "collaboration": {
           "wanted": true,
@@ -1215,10 +1264,10 @@ const RAW_INDEX = {
           "effort": "S, unter 10 Tage"
         },
         "logicModel": {
-          "input": "Tägliche Bettenmeldung der Krankenhäuser, Stammdaten zu Notstrom und Landeplatz.",
-          "output": "Freie Betten, Intensiv- und Verbrennungsbetten je Haus, als Karte und Tabelle.",
-          "outcome": "Rettungsdienst und Krisenstab sehen, wohin Verletzte gebracht werden können.",
-          "impact": "Bei einem Massenanfall von Verletzten wird kein Haus überlastet, solange ein anderes frei ist."
+          "input": "Tägliche Bettenmeldung der Krankenhäuser\nStammdaten zu Notstrom und Landeplatz",
+          "output": "Freie Betten je Haus, auch Intensiv- und Verbrennungsbetten\nAls Karte und Tabelle",
+          "outcome": "Rettungsdienst und Krisenstab sehen, wohin Verletzte gebracht werden können",
+          "impact": "Kein Haus wird überlastet, solange ein anderes frei ist"
         },
         "collaboration": {
           "wanted": true,
@@ -1227,7 +1276,7 @@ const RAW_INDEX = {
       },
       "title": "Krankenhauskapazitäten Musterland",
       "summary": "Freie Betten, Intensiv- und Verbrennungsbetten der Krankenhäuser im Kreis - täglich gemeldet, mit Notstrom und Hubschrauberlandeplatz.",
-      "description": "Jedes Krankenhaus im Kreis meldet einmal am Tag seine Betten, getrennt nach Normal-, Intensiv- und Verbrennungsbetten. Dazu kommen Stammdaten, die die Kreisbeschreibung verlangt: Notstromversorgung, Hubschrauberlandeplatz und ein Kontakt, der rund um die Uhr erreichbar ist. Das Paket bringt die Datenstrukturen und eine Kartenansicht mit, keine Daten.",
+      "description": "Jedes Krankenhaus im Kreis meldet einmal am Tag seine Betten, getrennt nach Normal-, Intensiv- und Verbrennungsbetten. Dazu kommen Stammdaten, die die Kreisbeschreibung verlangt: Notstromversorgung, Hubschrauberlandeplatz und ein Kontakt, der rund um die Uhr erreichbar ist. Das Paket bringt die Datenstrukturen, eine Kartenansicht und erfundene Beispieldaten mit.",
       "publisher": "Landkreis Musterland",
       "categories": [
         "Katastrophenschutz & Sicherheit"
@@ -1269,6 +1318,23 @@ const RAW_INDEX = {
       "modelForge": {
         "datasetId": "urn:core:platform:civitas:dataset:common:Krankenhauskapazitaeten-Musterland:1.0.0",
         "note": "Beim Installieren legt der Marketplace die beiden Datenstrukturen und den Datensatz über das CivitasCore Portal-Backend an. Daten werden nicht mitgeliefert."
+      },
+      "howItWorks": {
+        "source": {"title": "Bettenmeldung der Krankenhäuser", "note": "Einmal am Tag, als Tabelle"},
+        "pipeline": {"title": "Meldungen übernehmen", "note": "Ergänzt Name und Lage des Hauses"},
+        "storage": {"title": "Tabelle der Bettenlage", "note": "In der Geodatenbank (PostGIS)"},
+        "fields": [
+          { "from": "facilityId", "to": "Krankenhaus" },
+          { "from": "reportedAt", "to": "Gemeldet" },
+          { "from": "bedsFree", "to": "Freie Betten" },
+          { "from": "icuFree", "to": "Davon Intensiv" },
+          { "to": "Gemeinde" }
+        ],
+        "samples": [
+          ["Klinikum Musterland", "11.12., 07:00", "42", "3", "Musterbach"],
+          ["Kreiskrankenhaus Nord", "11.12., 07:15", "18", "1", "Beispielhausen"],
+          ["St.-Anna-Klinik", "11.12., 06:50", "9", "0", "Exempeldorf"]
+        ]
       },
       "deploymentRef": {
         "url": "https://gitlab.example/landkreis-musterland/kreisbeschreibung-krankenhaeuser",
@@ -1417,10 +1483,10 @@ const RAW_INDEX = {
           "effort": "M, unter 50 Tage"
         },
         "logicModel": {
-          "input": "Liste der weiterführenden Schulen, Hallen und Hotels, geprüft bei einer Begehung.",
-          "output": "Ein Verzeichnis der Notunterkünfte mit Plätzen, Küche und Barrierefreiheit.",
-          "outcome": "Bei einer Evakuierung ist in Minuten klar, wo wie viele Menschen unterkommen.",
-          "impact": "Betroffene werden schneller und passender untergebracht, Familien bleiben zusammen."
+          "input": "Liste der Schulen, Hallen und Hotels\nEine Begehung der Gebäude",
+          "output": "Verzeichnis der Notunterkünfte\nPlätze, Küche und Barrierefreiheit je Ort",
+          "outcome": "Bei einer Evakuierung ist in Minuten klar, wo wie viele Menschen unterkommen",
+          "impact": "Betroffene sind schneller und passender untergebracht\nFamilien bleiben zusammen"
         },
         "collaboration": {
           "wanted": true,
@@ -1429,7 +1495,7 @@ const RAW_INDEX = {
       },
       "title": "Notunterkünfte und Betreuungsplätze",
       "summary": "Schulen, Versammlungsräume und Hotels, die Betroffene aufnehmen können - mit Plätzen, Küche und Barrierefreiheit.",
-      "description": "Die Kreisbeschreibung fragt nach Orten, an denen unverletzte Betroffene länger untergebracht werden können: weiterführende Schulen, Hallen, Hotels. Für jeden Ort erfasst der Kreis die Plätze, ob es eine Küche gibt und ob er barrierefrei ist. Das Paket bringt die Datenstrukturen mit, keine Daten.",
+      "description": "Die Kreisbeschreibung fragt nach Orten, an denen unverletzte Betroffene länger untergebracht werden können: weiterführende Schulen, Hallen, Hotels. Für jeden Ort erfasst der Kreis die Plätze, ob es eine Küche gibt und ob er barrierefrei ist. Das Paket bringt die Datenstrukturen und erfundene Beispieldaten mit.",
       "publisher": "Landkreis Musterland",
       "categories": [
         "Katastrophenschutz & Sicherheit"
@@ -1471,6 +1537,23 @@ const RAW_INDEX = {
       "modelForge": {
         "datasetId": "urn:core:platform:civitas:dataset:common:Notunterkuenfte-Musterland:1.0.0",
         "note": "Beim Installieren legt der Marketplace die beiden Datenstrukturen und den Datensatz an; CriticalFacility wird wiederverwendet, falls es schon existiert."
+      },
+      "howItWorks": {
+        "source": {"title": "Liste der Gebäude", "note": "Eine Tabelle, geprüft bei der Begehung"},
+        "pipeline": {"title": "Unterkünfte übernehmen", "note": "Ergänzt Name und Lage des Gebäudes"},
+        "storage": {"title": "Tabelle der Unterkünfte", "note": "In der Geodatenbank (PostGIS)"},
+        "fields": [
+          { "from": "facilityId", "to": "Unterkunft" },
+          { "from": "shelterKind", "to": "Art" },
+          { "from": "places", "to": "Plätze" },
+          { "from": "kitchen", "to": "Küche" },
+          { "from": "barrierFree", "to": "Barrierefrei" }
+        ],
+        "samples": [
+          ["Gesamtschule Musterbach", "Schule", "320", "ja", "ja"],
+          ["Stadthalle Beispielhausen", "Versammlungsraum", "450", "ja", "nein"],
+          ["Hotel am Markt", "Hotel", "60", "ja", "ja"]
+        ]
       },
       "deploymentRef": {
         "url": "https://gitlab.example/landkreis-musterland/kreisbeschreibung-notunterkuenfte",
@@ -1608,10 +1691,10 @@ const RAW_INDEX = {
           "note": "Teuer sind die Begehungen: jeder mögliche Zufluchtsort muss vor Ort auf Zugang, Größe und Zustand geprüft werden."
         },
         "logicModel": {
-          "input": "Unterlagen zu noch betriebenen Schutzräumen und eine Sichtung öffentlicher Gebäude mit Kellern und Tiefgaragen.",
-          "output": "Ein Verzeichnis von Schutzräumen und möglichen Zufluchtsorten mit Personenzahl und Zustand.",
-          "outcome": "Der Kreis weiß, wo Menschen im öffentlichen Raum Schutz finden können.",
-          "impact": "Grundlage, um Zufluchtsorte gezielt zu ertüchtigen und auszuschildern."
+          "input": "Unterlagen zu noch betriebenen Schutzräumen\nSichtung öffentlicher Keller und Tiefgaragen",
+          "output": "Verzeichnis von Schutzräumen und Zufluchtsorten\nPersonenzahl und Zustand je Ort",
+          "outcome": "Der Kreis weiß, wo Menschen Schutz finden können",
+          "impact": "Zufluchtsorte lassen sich gezielt ertüchtigen und ausschildern"
         },
         "collaboration": {
           "wanted": true,
@@ -1713,10 +1796,10 @@ const RAW_INDEX = {
           "note": "Die Sirenen selbst kommen aus dem Förderprogramm; hier geht es nur um die Anbindung ihrer Statusmeldungen."
         },
         "logicModel": {
-          "input": "Standorte der Sirenen, Statusmeldungen der Sirenensteuerung und die Liste der Lautsprecherfahrzeuge.",
-          "output": "Eine Karte der Warnmittel mit Betriebszustand, Reichweite und letztem Probealarm.",
-          "outcome": "Die Leitstelle sieht vor einer Warnung, wo keine Sirene funktioniert.",
-          "impact": "Lücken in der Warnung werden geschlossen, bevor sie im Ernstfall auffallen."
+          "input": "Standorte der Sirenen\nStatusmeldungen der Sirenensteuerung\nListe der Lautsprecherfahrzeuge",
+          "output": "Karte der Warnmittel\nZustand, Reichweite und letzter Probealarm",
+          "outcome": "Die Leitstelle sieht vor einer Warnung, wo keine Sirene funktioniert",
+          "impact": "Lücken in der Warnung sind geschlossen, bevor es ernst wird"
         },
         "collaboration": {
           "wanted": true,

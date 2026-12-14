@@ -43,9 +43,7 @@ export interface MarketplaceTexts {
     stepsHeading: string;
     steps: { title: string; body: string }[];
     recentHeading: string;
-    contributeTitle: string;
-    contributeBody: string;
-    contributeCta: string;
+    contribute: string;
   };
   useCases: {
     heading: string;
@@ -54,7 +52,6 @@ export interface MarketplaceTexts {
     countLabel: string;
     searchPlaceholder: string;
     installQuestions: string;
-    includedArtifacts: string;
     datasetReference: string;
     backToCatalog: string;
     emptyInstalled: string;
@@ -186,28 +183,22 @@ const MARKETPLACE_TEXT_DE: Omit<MarketplaceTexts, "locale"> = {
       },
     ],
     recentHeading: "Zuletzt hinzugefügt",
-    contributeTitle: "Eigene Lösung teilen",
-    // Answers the provider's real worry (leaking secrets, local settings)
-    // instead of describing the packaging work.
-    contributeBody:
-      "Läuft bei Ihnen etwas, das anderen helfen würde? Zugangsdaten und lokale Einstellungen bleiben beim Teilen automatisch bei Ihnen.",
-    contributeCta: "Beitrag vorbereiten",
+    contribute: "Eigene Lösung teilen",
   },
   useCases: {
     heading: "Anwendungsfälle",
     subtitle:
-      "Wiederverwendbare Use Cases. Die Installation stellt den Anwendungsfall über das CivitasCore Portal-Backend bereit: Der DataSet-Lebenszyklus löst die Provisionierung (FROST-Projekt, APISIX-Route, NiFi-Pipeline) aus.",
+      "Fertige Lösungen für eine Aufgabe, in einem Schritt in dieser Instanz installierbar - samt Datenstrukturen, Pipelines, Karten und Dashboards. Dazu Praxisbeispiele, die anderswo laufen und hier beschrieben sind.",
     noResults: "Keine Anwendungsfälle für die aktuelle Suche gefunden.",
     countLabel: "von",
     searchPlaceholder: "Anwendungsfall suchen …",
     installQuestions: "Installationsfragen",
-    includedArtifacts: "Enthaltene Artefakte",
     datasetReference: "Referenzierter CORE-Datensatz",
     backToCatalog: "Zurück zu den Anwendungsfällen",
     emptyInstalled: "Es wurden noch keine Anwendungsfälle installiert.",
     installedHeading: "Installierte Anwendungsfälle",
     installedSubtitle:
-      "Diese Liste zeigt die über das Portal-Backend bereitgestellten Anwendungsfälle inklusive Provisionierungsprotokoll und aktuellem Lebenszyklus-Status.",
+      "Was in dieser Instanz eingerichtet ist. Ein Klick öffnet die Installation mit Dashboard, Datensatz und Demo-Daten.",
     detailsHeading: "Details",
     installPathLabel: "Installationsweg",
     compatibilityLabel: "Kompatibilität",
@@ -215,7 +206,7 @@ const MARKETPLACE_TEXT_DE: Omit<MarketplaceTexts, "locale"> = {
     sourceLabel: "Quelle",
     installHeading: "Installieren",
     installDescription:
-      "Stellt den Anwendungsfall über das CivitasCore Portal-Backend bereit. Der DataSet-Lebenszyklus (stage → release) löst die Provisionierung der Infrastruktur aus.",
+      "Richtet die Lösung in Ihrer Instanz ein. Was dort schon läuft, bleibt, wie es ist. Entfernen lässt sie sich jederzeit.",
     aboutHeading: "Was dieser Anwendungsfall löst",
     publisherLabel: "Herausgeber",
     technicalHeading: "Technische Details",

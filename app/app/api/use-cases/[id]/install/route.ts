@@ -6,7 +6,7 @@ import { BundleError } from "@/lib/server/bundle";
 import { isMockMode } from "@/lib/server/mock/mode";
 import { PortalBackendError } from "@/lib/server/portal-backend/errors";
 import { installUseCase } from "@/lib/server/portal-backend/install";
-import { removeInstalledUseCaseById } from "@/lib/use-case-installations";
+import { listInstalledUseCases, removeInstalledUseCaseById } from "@/lib/use-case-installations";
 import { installOptionsSchema } from "@/types/install-options";
 
 export const runtime = "nodejs";
@@ -71,6 +71,19 @@ export async function POST(
   } catch (error) {
     return errorResponse(error);
   }
+}
+
+/** The installation as it stands now; the install dialog asks until it is set up. */
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await unauthorized();
+  if (denied) return denied;
+
+  const { id } = await params;
+  const installation = (await listInstalledUseCases()).find((entry) => entry.useCaseId === id);
+  if (!installation) {
+    return NextResponse.json({ error: "Installed use case not found" }, { status: 404 });
+  }
+  return NextResponse.json({ installation });
 }
 
 export async function DELETE(

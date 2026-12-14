@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PackagePlus } from "lucide-react";
 
 import { CatalogFreshness } from "@/components/catalog/catalog-freshness";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/layout";
 import { MarketplacePageShell } from "@/components/marketplace/page-shell";
 import { RecentlyAdded } from "@/components/marketplace/recently-added";
@@ -52,7 +53,18 @@ export default async function MarketplacePage() {
   return (
     <MarketplacePageShell breadcrumb={text.sidebar.nav.marketplace}>
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
-        <PageHeader title={text.landing.heading} lead={text.landing.subtitle} />
+        <PageHeader
+          title={text.landing.heading}
+          lead={text.landing.subtitle}
+          actions={
+            <Button asChild variant="outline">
+              <Link href="/export/new">
+                <PackagePlus aria-hidden />
+                {text.landing.contribute}
+              </Link>
+            </Button>
+          }
+        />
 
         {/* How it works — three steps (until 2026-10-03 this band was
             "Warum dieser Marktplatz"; same layout, new content).
@@ -92,22 +104,6 @@ export default async function MarketplacePage() {
         </section>
 
         <RecentlyAdded sections={recentSections} heading={text.landing.recentHeading} />
-
-        <section className="flex flex-col items-start gap-4 rounded-xl border bg-muted/30 p-6 lg:p-8 sm:flex-row sm:items-center sm:justify-between">
-          <div className="max-w-2xl">
-            <p className="text-base font-semibold text-foreground">
-              {text.landing.contributeTitle}
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">{text.landing.contributeBody}</p>
-          </div>
-          <Link
-            href="/export"
-            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            <PackagePlus className="size-4" />
-            {text.landing.contributeCta}
-          </Link>
-        </section>
 
         <CatalogFreshness />
       </div>

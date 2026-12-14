@@ -1,30 +1,14 @@
 import { PlayCircle, Trash2, Zap } from "lucide-react";
 
+import { DataTable } from "@/components/ui/data-table";
 import { Panel } from "@/components/ui/layout";
-import type { DemoData } from "@/types/use-cases";
+import type { DemoData, HowItWorks } from "@/types/use-cases";
 
 /**
- * Bundled sample data, stated as a FACT — not as a call to action.
- *
- * This used to be an emerald banner with a filled icon tile and the heading
- * „Ohne eigene Daten ausprobieren", which read as a button: Mathias tried to
- * click it (2026-09). It never was one. The actual choice lives in step 1 of
- * the install wizard, where „Mit Demo-Daten starten" is the featured option
- * (see `install-use-case-button.tsx`, `DATA_SOURCE_CHOICES`).
- *
- * So the panel now looks like what it is: a property of the listing, in the
- * same neutral card chrome as every other fact on the page. Dropping the
- * emerald also removes one of that colour's three meanings — it is the trust
- * tier and the use-case identity, and it should not additionally mean "demo".
- *
- * The catalog-card badge and the Demo-Daten filter were removed on 2026-09-23:
- * demo data is a property to read on the entry, not a way to browse for one.
- *
- * Only rendered for listings that actually declare demo data — a store that
- * promises sample data and then shows an empty dataset burns exactly the trust
- * the catalog is built on.
+ * Bundled sample data, stated as a FACT, not as a call to action: the choice
+ * is in step 1 of the install dialog. Only for entries that declare demo data.
  */
-export function DemoDataHighlight({ demoData }: { demoData: DemoData }) {
+export function DemoDataHighlight({ demoData, howItWorks }: { demoData: DemoData; howItWorks?: HowItWorks }) {
   return (
     <Panel
       title="Demo-Daten enthalten"
@@ -32,7 +16,7 @@ export function DemoDataHighlight({ demoData }: { demoData: DemoData }) {
       tone="usecase"
     >
       <div className="flex items-start gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-sm leading-relaxed text-muted-foreground">
             Dieser Anwendungsfall bringt Beispieldaten mit. Beim Installieren können Sie wählen, ob
             Sie damit starten - das fertige Ergebnis ist dann sofort mit Daten gefüllt, und ob Sie
@@ -46,6 +30,17 @@ export function DemoDataHighlight({ demoData }: { demoData: DemoData }) {
           </p>
           {demoData.note ? (
             <p className="mt-2 text-sm text-muted-foreground">{demoData.note}</p>
+          ) : null}
+
+          {howItWorks ? (
+            <div className="mt-4">
+              <p className="mb-2 text-sm font-medium text-foreground">Beispieldaten</p>
+              <DataTable
+                caption="Beispieldaten, wie sie am Ende aussehen"
+                columns={howItWorks.fields.map(({ to }) => to)}
+                rows={howItWorks.samples}
+              />
+            </div>
           ) : null}
 
           <ul className="mt-4 grid gap-2 sm:grid-cols-3">
@@ -67,7 +62,7 @@ function Point({
   label: string;
 }) {
   return (
-    <li className="flex items-center gap-2 rounded-md bg-muted/60 px-3 py-2 text-xs font-medium text-muted-foreground">
+    <li className="flex items-center gap-2 text-xs text-muted-foreground">
       <Icon aria-hidden className="size-4 shrink-0" />
       {label}
     </li>

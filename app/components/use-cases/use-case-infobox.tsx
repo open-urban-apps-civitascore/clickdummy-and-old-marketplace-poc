@@ -1,25 +1,17 @@
 import Link from "next/link";
-import { type ReactNode } from "react";
-import { ChevronRight, ClipboardList, CopyCheck, ExternalLink, Handshake, Lightbulb, PlayCircle, Scissors, type LucideIcon } from "lucide-react";
+import { ChevronRight, ExternalLink } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Eyebrow,
-  Field,
-  FieldList,
-  NeutralBadge,
-} from "@/components/ui/layout";
+import { Field, InfoBox, InfoGroup, NeutralBadge } from "@/components/ui/layout";
 import { AdopterSummary } from "@/components/use-cases/adopters";
 import { TierExplainer } from "@/components/use-cases/tier-explainer";
 import { formatCatalogDate } from "@/lib/catalog-recency";
 import { cn } from "@/lib/utils";
-import { TRANSFERABILITY_HINTS, TRANSFERABILITY_LABELS, type Transferability } from "@/types/curation-tier";
+import { TRANSFERABILITY_HINTS, TRANSFERABILITY_LABELS } from "@/types/curation-tier";
 import {
   collaborationLabel,
   COST_BAND_LABELS,
-  COST_BAND_SHORT,
   EFFORT_BAND_LABELS,
-  EFFORT_BAND_SHORT,
   IMPLEMENTATION_LABELS,
   USE_CASE_STATUS_HINTS,
   USE_CASE_STATUS_LABELS,
@@ -27,37 +19,11 @@ import {
 import { type UseCase } from "@/types/use-cases";
 
 /**
- * The Steckbrief: the facts that decide an entry, in one box at the top of the
- * page — the Wikipedia infobox pattern (Ewa, 2026-09-22).
- *
- * Deliberately SHORT (Ewa, 2026-09-23): at most the field set the public
- * CIVITAS Connect detail page shows. Not here, because they lengthen the box
- * without deciding anything:
- *   - Installationsweg and Kompatibilität → technical, they live below
- *   - Themengebiet → already a badge above the title
- *   - Lizenz, Quelle, catalog date, curation → "Technische Details"
- *
- * Split into groups (Ewa, 2026-09-23) so the box can be skimmed rather than
- * read; each group answers ONE question: how sound is this, who stands behind
- * it, what does it cost, how current is it. The group labels are `Eyebrow`s,
- * not headings — they label a region without competing with the box's own
- * title (see §1 of `docs/communication-design-system.md`).
- *
- * „Nachnutzende" replaced „Produktiv im Einsatz": both named who runs it.
- *
- * No actions here: the install button stays in the hero, where it is still
- * near the top on a phone (this column drops below the content under `lg`).
- *
- * `TrustPanel` is deliberately left alone — the add-on detail page still
- * renders it; here it is superseded by this box.
+ * The facts that decide an entry, beside the content (Ewa, 2026-09-22). Short on purpose: technical facts live
+ * at the end of the page. Four groups, one question each: how sound, who stands behind it, what it costs, how
+ * current. No actions: the install button stays in the hero.
  */
-export function UseCaseInfobox({
-  useCase,
-  className,
-}: {
-  useCase: UseCase;
-  className?: string;
-}) {
+export function UseCaseInfobox({ useCase }: { useCase: UseCase }) {
   const { trust, implementation, adopters } = useCase;
   const resources = implementation?.resources;
   const status = implementation?.status;
@@ -72,27 +38,8 @@ export function UseCaseInfobox({
   const hasDates = Boolean(useCase.softwareUpdatedAt || useCase.updatedAt);
 
   return (
-    <aside
-      aria-label="Steckbrief"
-      className={["rounded-lg border bg-card", className]
-        .filter(Boolean)
-        .join(" ")}
-    >
-      <div className="flex items-center gap-2 border-b px-5 py-3">
-        {/* Identity tint, not a judgement: green marks a use case throughout
-            the app (§4.2). It sits on an icon tile, never on the text. */}
-        <span
-          aria-hidden
-          className="grid size-7 shrink-0 place-items-center rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-        >
-          <ClipboardList className="size-4" />
-        </span>
-        <h3 className="text-sm font-semibold text-foreground">
-          Auf einen Blick
-        </h3>
-      </div>
-
-      <Group label="Einordnung">
+    <InfoBox title="Auf einen Blick" label="Steckbrief">
+      <InfoGroup label="Einordnung">
         <TierExplainer tier={useCase.curationTier} showRevocable />
 
         {status ? (
@@ -112,7 +59,7 @@ export function UseCaseInfobox({
             explanation={TRANSFERABILITY_HINTS[useCase.transferability]}
             explainedValue={TRANSFERABILITY_LABELS[useCase.transferability]}
           >
-            <TransferabilityValue value={useCase.transferability} />
+            {TRANSFERABILITY_LABELS[useCase.transferability]}
           </Field>
         ) : null}
 
@@ -124,9 +71,7 @@ export function UseCaseInfobox({
           {adopters.length > 0 ? (
             <AdopterSummary adopters={adopters} />
           ) : (
-            <span className="font-normal text-muted-foreground">
-              Noch keine gemeldet
-            </span>
+            <span className="text-muted-foreground">Noch keine gemeldet</span>
           )}
         </Field>
 
@@ -134,21 +79,12 @@ export function UseCaseInfobox({
             2026-10-03). Only the fact: what the sample data contains stays in
             the demo-data panel, so the box does not repeat it. */}
         <Field label="Ausprobieren">
-          {useCase.demoData ? (
-            <span className="inline-flex items-center gap-1.5">
-              <PlayCircle aria-hidden className="size-3.5 shrink-0" />
-              Kommt mit Demo-Daten
-            </span>
-          ) : (
-            <span className="font-normal text-muted-foreground">
-              Nur mit eigenen Daten
-            </span>
-          )}
+          {useCase.demoData ? "Kommt mit Demo-Daten" : <span className="text-muted-foreground">Nur mit eigenen Daten</span>}
         </Field>
-      </Group>
+      </InfoGroup>
 
       {/* Group 2 — who do you call if you want to rebuild it? */}
-      <Group label="Wer dahintersteht" last={!hasResources && !hasDates}>
+      <InfoGroup label="Wer dahintersteht">
         <Field label={IMPLEMENTATION_LABELS.operator}>
           {implementation?.operatorOrg ? (
             <Button
@@ -188,7 +124,7 @@ export function UseCaseInfobox({
                   <span className="block">{trust.contactPerson.name}</span>
                 ) : null}
                 {trust.contactPerson.role ? (
-                  <span className="block text-xs font-normal text-muted-foreground">
+                  <span className="block text-xs text-muted-foreground">
                     {trust.contactPerson.role}
                   </span>
                 ) : null}
@@ -196,7 +132,7 @@ export function UseCaseInfobox({
                   <a
                     href={`mailto:${trust.contactPerson.email}`}
                     className={cn(
-                      "block break-all font-normal text-primary underline-offset-2 hover:underline",
+                      "block break-all text-primary underline-offset-2 hover:underline",
                       trust.contactPerson.name && "text-xs",
                     )}
                   >
@@ -204,7 +140,7 @@ export function UseCaseInfobox({
                   </a>
                 ) : null}
                 {trust.contactPerson.phone ? (
-                  <span className="block text-xs font-normal text-muted-foreground">
+                  <span className="block text-xs text-muted-foreground">
                     {trust.contactPerson.phone}
                   </span>
                 ) : null}
@@ -214,7 +150,7 @@ export function UseCaseInfobox({
                 href={trust.maintainer.contactUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 font-normal text-primary underline-offset-2 hover:underline"
+                className="inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline"
               >
                 Über {trust.maintainer.name}
                 <ExternalLink className="size-3" />
@@ -222,29 +158,38 @@ export function UseCaseInfobox({
             ) : null}
           </Field>
         ) : null}
-      </Group>
+        {/* Structured rather than free text, so "looking for partners" is a filter. */}
+        {implementation?.collaboration ? (
+          <Field
+            label={IMPLEMENTATION_LABELS.collaboration}
+            hint={implementation.collaboration.wanted ? implementation.collaboration.seeking : undefined}
+          >
+            {collaborationLabel(implementation.collaboration.wanted)}
+          </Field>
+        ) : null}
+      </InfoGroup>
 
       {/* Group 3 — build and run costs kept apart: a project budget can invest
           once, but the running cost has to be carried by the regular budget. */}
       {hasResources ? (
-        <Group label="Kosten und Aufwand" last={!hasDates}>
+        <InfoGroup label="Kosten und Aufwand">
           {resources?.setupCost ? (
             <Field label={IMPLEMENTATION_LABELS.setupCost}>
-              <NeutralBadge short={COST_BAND_SHORT[resources.setupCost]}>
+              <NeutralBadge>
                 {stripBandPrefix(COST_BAND_LABELS[resources.setupCost])}
               </NeutralBadge>
             </Field>
           ) : null}
           {resources?.runningCost ? (
             <Field label={IMPLEMENTATION_LABELS.runningCost}>
-              <NeutralBadge short={COST_BAND_SHORT[resources.runningCost]}>
+              <NeutralBadge>
                 {stripBandPrefix(COST_BAND_LABELS[resources.runningCost])}
               </NeutralBadge>
             </Field>
           ) : null}
           {resources?.effortBand ? (
             <Field label={IMPLEMENTATION_LABELS.effort} hint={resources.note}>
-              <NeutralBadge short={EFFORT_BAND_SHORT[resources.effortBand]}>
+              <NeutralBadge>
                 {stripBandPrefix(EFFORT_BAND_LABELS[resources.effortBand])}
               </NeutralBadge>
             </Field>
@@ -254,13 +199,13 @@ export function UseCaseInfobox({
               {resources.funding}
             </Field>
           ) : null}
-        </Group>
+        </InfoGroup>
       ) : null}
 
       {/* Group 4 — is this still alive? Two dates: the software can move
           while the entry sleeps, and the other way round. */}
       {hasDates ? (
-        <Group label="Aktualität" last>
+        <InfoGroup label="Aktualität">
           {useCase.softwareUpdatedAt ? (
             <Field label="Letztes Software-Update" explanation="Letzte Änderung im Code-Repository.">
               {formatCatalogDate(useCase.softwareUpdatedAt)}
@@ -271,70 +216,15 @@ export function UseCaseInfobox({
               {formatCatalogDate(useCase.updatedAt)}
             </Field>
           ) : null}
-        </Group>
+        </InfoGroup>
       ) : null}
 
-      {/* Structured rather than free text, so "looking for partners" is a filter. */}
-      {implementation?.collaboration ? (
-        <div className="border-t bg-muted/40 px-5 py-3">
-          <p className="flex items-start gap-1.5 text-xs font-semibold text-foreground">
-            <Handshake aria-hidden className="mt-px size-3.5 shrink-0" />
-            <span>
-              {IMPLEMENTATION_LABELS.collaboration}:{" "}
-              {collaborationLabel(implementation.collaboration.wanted)}
-            </span>
-          </p>
-          {implementation.collaboration.wanted &&
-          implementation.collaboration.seeking ? (
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              {implementation.collaboration.seeking}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-    </aside>
+    </InfoBox>
   );
 }
 
-const TRANSFERABILITY_ICONS: Record<Transferability, LucideIcon> = {
-  direct: CopyCheck,
-  tailored: Scissors,
-  inspiration: Lightbulb,
-};
-
-function TransferabilityValue({ value }: { value: Transferability }) {
-  const Icon = TRANSFERABILITY_ICONS[value];
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <Icon aria-hidden className="size-3.5 shrink-0" />
-      {TRANSFERABILITY_LABELS[value]}
-    </span>
-  );
-}
-
-/** "M — unter 10.000 €" → "unter 10.000 €"; the letter is already the badge. */
+/** "M — unter 10.000 €" → "unter 10.000 €". */
 const stripBandPrefix = (label: string) => label.replace(/^\w+ — /, "");
-
-/**
- * One group of the Steckbrief: an eyebrow label, its fields, a dividing rule.
- * The last group drops the rule so the box does not end on a floating line.
- */
-function Group({
-  label,
-  children,
-  last = false,
-}: {
-  label: string;
-  children: ReactNode;
-  last?: boolean;
-}) {
-  return (
-    <section className={last ? "px-5 pb-4" : "border-b px-5 pb-4"}>
-      <Eyebrow className="pb-2 pt-4">{label}</Eyebrow>
-      <FieldList>{children}</FieldList>
-    </section>
-  );
-}
 
 function List({
   label,
@@ -346,7 +236,7 @@ function List({
   if (!items || items.length === 0) return null;
   return (
     <Field label={label}>
-      <ul className="flex flex-col gap-0.5 font-normal">
+      <ul className="flex flex-col gap-0.5">
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}

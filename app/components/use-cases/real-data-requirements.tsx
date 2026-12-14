@@ -38,7 +38,7 @@ export function RealDataRequirements({ requirements }: { requirements: Requireme
             <span className="font-medium text-amber-950 dark:text-amber-100">
               {requirement.label}
             </span>
-            {requirement.note ? <> — {requirement.note}</> : null}
+            {requirement.note ? <> - {requirement.note}</> : null}
           </li>
         ))}
       </ul>

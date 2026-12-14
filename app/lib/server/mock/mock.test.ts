@@ -100,10 +100,13 @@ describe("mock mode — fixtures", () => {
     }
   });
 
-  test("faithful to 2026-07-18 reality: only the trafficcounter bundle ships a pipeline", () => {
+  test("every use case with demo data ships a pipeline, so it runs after the install", () => {
     const withPipeline = Object.values(mockBundlesByRepoUrl).filter((b) => b.pipeline);
-    assert.equal(withPipeline.length, 1);
-    assert.equal(withPipeline[0].dataset.title, "TrafficCounter Musterhausen");
+    const withDemo = mockRepoListIndex.useCases.filter((useCase) => useCase.demoData);
+    assert.deepEqual(
+      withPipeline.map((b) => b.deploymentRef.url).sort(),
+      withDemo.map((useCase) => useCase.deploymentRef?.url).sort(),
+    );
     const nodes = (withPipeline[0].pipeline as { nodes: { type: string }[] }).nodes;
     assert.deepEqual(
       nodes.map((n) => n.type).sort(),
@@ -209,6 +212,12 @@ describe("mock mode — the real orchestrator against the mock backend", () => {
     assert.equal(removed, true);
     assert.equal(await deps.client.getDataset(record.id), null);
     assert.equal(await deps.store.get("musterhausen-trafficcounter"), null);
+  });
+
+  test("a database-fed use case with demo data runs after the install", async () => {
+    const { record } = await installUseCase(findUseCase("musterland-krankenhauskapazitaeten"), testDeps());
+    assert.equal(record.status, "AVAILABLE");
+    assert.equal(record.dataSourceMode, "demo");
   });
 
   test("fork: stage-for-review stops at READY — dataset release is never called", async () => {

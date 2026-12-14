@@ -1,21 +1,20 @@
-import { CalendarClock, Database, FileJson2, Link2, UsersRound } from "lucide-react";
+import { UsersRound } from "lucide-react";
 
 import { ActivateInstalledUseCaseButton } from "@/components/use-cases/activate-installed-use-case-button";
 import { Badge } from "@/components/ui/badge";
 import { DemoDataPreview } from "@/components/use-cases/demo-data-preview";
 import { DemoStreamPanel } from "@/components/use-cases/demo-stream-panel";
-import { EndUserSurfaces } from "@/components/use-cases/end-user-surfaces";
+import { Field, FieldList } from "@/components/ui/layout";
+import { InstalledOverview } from "@/components/use-cases/installed-overview";
 import { ProvidedSurfaces } from "@/components/use-cases/provided-surfaces";
 import { RemoveInstalledUseCaseButton } from "@/components/use-cases/remove-installed-use-case-button";
 import { SwitchDataSourceButton } from "@/components/use-cases/switch-data-source-button";
 import { DeprecatedNotice } from "@/components/use-cases/use-case-status";
-import { type Deprecation } from "@/types/curation-tier";
+import { DEMO_STREAMS } from "@/lib/demo-streams";
 import {
   DATASET_LIFECYCLE_STATUS_LABELS,
-  INSTALLED_USE_CASE_SOURCE_LABELS,
-  type EndUserSurface,
   type InstalledUseCase,
-  type ProvidedSurface,
+  type UseCase,
 } from "@/types/use-cases";
 
 function formatTimestamp(value: string): string {
@@ -29,19 +28,14 @@ function formatTimestamp(value: string): string {
 
 export function UseCaseInstallationCard({
   installation,
-  surfaces = [],
-  endUserSurfaces = [],
-  deprecation,
+  entry,
 }: {
   installation: InstalledUseCase;
-  /** What the catalog entry declares this use case provides, if it is still listed. */
-  surfaces?: ProvidedSurface[];
-  /** Destinations a person opens — rendered above the interfaces. */
-  endUserSurfaces?: EndUserSurface[];
-  /** Set when the catalog has meanwhile deprecated this entry — deprecation
-      must reach the instances that already installed it. */
-  deprecation?: Deprecation;
+  /** The catalogue entry, if it is still listed: what it provides, and whether it was retired since. */
+  entry?: UseCase;
 }) {
+  const surfaces = entry?.provides ?? [];
+  const deprecation = entry?.deprecated;
   return (
     <article className="flex flex-col gap-4 rounded-md border bg-card p-5">
       {deprecation ? <DeprecatedNotice deprecation={deprecation} /> : null}
@@ -52,10 +46,7 @@ export function UseCaseInstallationCard({
           <h1 className="text-2xl font-bold text-foreground lg:text-3xl">
             {installation.useCaseTitle}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{installation.createdDataset.description}</p>
-          <p className="mt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {INSTALLED_USE_CASE_SOURCE_LABELS[installation.source]}
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{entry?.summary ?? installation.createdDataset.description}</p>
         </div>
         <div className="flex w-full flex-row flex-wrap items-center gap-3 sm:w-auto sm:flex-col sm:items-end">
           <Badge>{DATASET_LIFECYCLE_STATUS_LABELS[installation.status]}</Badge>
@@ -70,16 +61,19 @@ export function UseCaseInstallationCard({
         </div>
       </div>
 
+      <InstalledOverview installation={installation} entry={entry} />
+
       {/* The generator controls, directly under the header like in the real
           PoC: whether data flows is the first operational question. Renders
           nothing for use cases that bundle no simulations. */}
       {installation.dataSourceMode === "demo" ? (
-        <DemoStreamPanel useCaseId={installation.useCaseId} />
+        <DemoStreamPanel useCaseId={installation.useCaseId} fields={entry?.howItWorks?.fields} />
       ) : null}
 
       {/* Once the use case is live, show the working thing rather than an empty
-          shell. Only for a running installation that declares a dashboard. */}
+          shell. The preview is drawn for traffic counts, so only where they run. */}
       {installation.status === "AVAILABLE" &&
+        installation.useCaseId in DEMO_STREAMS &&
         surfaces.some((surface) => surface.kind === "dashboard") ? (
         <DemoDataPreview
           title={
@@ -88,15 +82,6 @@ export function UseCaseInstallationCard({
           }
         />
       ) : null}
-
-      {/* Destinations first, interfaces second: the reader wants to know what
-          they can OPEN before what the data speaks. */}
-      <EndUserSurfaces
-        surfaces={endUserSurfaces}
-        datasetId={installation.id}
-        isDemoData={installation.dataSourceMode === "demo"}
-        title="Was jetzt bereitsteht"
-      />
 
       <ProvidedSurfaces
         surfaces={surfaces}
@@ -110,46 +95,6 @@ export function UseCaseInstallationCard({
       {installation.dataSourceMode === "demo" ? (
         <SwitchDataSourceButton datasetName={installation.createdDataset.name} />
       ) : null}
-
-      <div className="grid gap-3 md:grid-cols-3">
-        <div className="rounded-md border bg-background p-3 text-sm">
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Database className="size-4" />
-            <span>Datensatz</span>
-          </div>
-          <p className="mt-2 font-medium text-foreground">{installation.createdDataset.name}</p>
-        </div>
-        <div className="rounded-md border bg-background p-3 text-sm">
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <FileJson2 className="size-4" />
-            <span>Datenstrukturen</span>
-          </div>
-          <p className="mt-2 font-medium text-foreground">
-            {installation.createdDataStructures.length}
-          </p>
-        </div>
-        <div className="rounded-md border bg-background p-3 text-sm">
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <CalendarClock className="size-4" />
-            <span>Installiert</span>
-          </div>
-          <p className="mt-2 font-medium text-foreground">
-            {formatTimestamp(installation.installedAt)}
-          </p>
-        </div>
-      </div>
-
-      <section className="rounded-md border bg-background p-4">
-        <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-          <Link2 className="size-4" />
-          <span>Portal-Backend-DataSet</span>
-        </div>
-        <p className="mt-2 break-all font-mono text-xs text-muted-foreground">{installation.id}</p>
-        {/* <p className="mt-2 text-xs text-muted-foreground">
-          Referenzierter CORE-Datensatz:{" "}
-          <span className="break-all font-mono">{installation.datasetRef.datasetId}</span>
-        </p> */}
-      </section>
 
       {installation.installAnswers && Object.keys(installation.installAnswers).length > 0 ? (
         <section className="rounded-md border bg-background p-4">
@@ -184,6 +129,26 @@ export function UseCaseInstallationCard({
           </p>
         </section>
       ) : null}
+
+      <section aria-labelledby="installation-facts" className="border-t pt-4">
+        <h2 id="installation-facts" className="mb-3 text-sm font-semibold text-muted-foreground">
+          Technische Angaben
+        </h2>
+        <FieldList layout="columns">
+          <Field layout="columns" label="Installiert">
+            {formatTimestamp(installation.installedAt)}
+          </Field>
+          <Field layout="columns" label="Datensatz">
+            {installation.createdDataset.name}
+          </Field>
+          <Field layout="columns" label="Datenstrukturen">
+            {installation.createdDataStructures.map(({ name }) => name).join(", ")}
+          </Field>
+          <Field layout="columns" label="Kennung im Portal">
+            <span className="break-all font-mono text-xs">{installation.id}</span>
+          </Field>
+        </FieldList>
+      </section>
 
       {/* {installation.provisioningTrace ? (
         <details className="rounded-md border bg-background p-4">

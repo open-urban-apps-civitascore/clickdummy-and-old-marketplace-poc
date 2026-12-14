@@ -58,6 +58,7 @@ export function RecentlyAdded({
             <Panel
               key={section.kind}
               title={section.label}
+              href={section.href}
               icon={<Icon aria-hidden className="size-4" />}
               tone={KIND_TONE[section.kind]}
               aside={

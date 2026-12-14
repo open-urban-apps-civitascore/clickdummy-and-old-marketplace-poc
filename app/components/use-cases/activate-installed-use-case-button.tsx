@@ -16,7 +16,7 @@ import type { DatasetLifecycleStatus } from "@/types/use-cases";
  *              (demo preset / own broker) + go live now or stage for review
  *   - anything else → renders nothing
  *
- * On success the page refreshes; a started saga shows as "Wird provisioniert"
+ * On success the page refreshes; a started saga shows as "Wird eingerichtet"
  * and the installed view's auto-refresh carries it to "Verfügbar".
  */
 export function ActivateInstalledUseCaseButton({

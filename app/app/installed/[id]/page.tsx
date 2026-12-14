@@ -49,9 +49,7 @@ export default async function InstalledUseCaseDetailPage({
 
         <UseCaseInstallationCard
           installation={installation}
-          surfaces={catalogueEntry?.provides ?? []}
-          endUserSurfaces={catalogueEntry?.endUserSurfaces ?? []}
-          deprecation={catalogueEntry?.deprecated}
+          entry={catalogueEntry}
         />
       </div>
     </MarketplacePageShell>

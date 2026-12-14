@@ -135,6 +135,21 @@ export const demoDataSchema = z.object({
   note: z.string().optional(),
 });
 
+const dataStepSchema = z.object({ title: z.string(), note: z.string().optional() });
+
+/** „So funktioniert es“: the way of the data, and the data before and after it. */
+export const howItWorksSchema = z
+  .object({
+    source: dataStepSchema,
+    pipeline: dataStepSchema,
+    storage: dataStepSchema,
+    /** `from`: the name a value arrives under; absent when the pipeline adds it. */
+    fields: z.array(z.object({ from: z.string().optional(), to: z.string() })).min(1),
+    /** Rows as stored, one cell per field. */
+    samples: z.array(z.array(z.string())).min(1),
+  })
+  .refine(({ fields, samples }) => samples.every((row) => row.length === fields.length), "every sample row needs one cell per field");
+
 /** Who vouches for this listing — the facts an approval gate asks for. */
 export const trustMetadataSchema = z.object({
   maintainer: z
@@ -318,6 +333,7 @@ const useCaseObjectSchema = z.object({
   /** Shown under „Was dieser Anwendungsfall löst“. */
   links: z.array(entryLinkSchema).max(8).default([]),
   demoData: demoDataSchema.optional(),
+  howItWorks: howItWorksSchema.optional(),
   trust: trustMetadataSchema.optional(),
   provides: z.array(providedSurfaceSchema).default([]),
   /** End-user destinations — rendered above `provides`, which stays the integrator's view. */
@@ -459,6 +475,7 @@ export type ProvisionedResources = z.infer<typeof provisionedResourcesSchema>;
 export type TrustMetadata = z.infer<typeof trustMetadataSchema>;
 export type Adopter = z.infer<typeof adopterSchema>;
 export type UseCaseImage = z.infer<typeof useCaseImageSchema>;
+export type HowItWorks = z.infer<typeof howItWorksSchema>;
 export type DemoData = z.infer<typeof demoDataSchema>;
 export type ProvidedSurface = z.infer<typeof providedSurfaceSchema>;
 export type EndUserSurface = z.infer<typeof endUserSurfaceSchema>;
@@ -485,15 +502,11 @@ export const PROVIDED_SURFACE_KIND_LABELS: Record<ProvidedSurface["kind"], strin
   download: "Download",
 };
 
-export const INSTALLED_USE_CASE_SOURCE_LABELS: Record<InstalledUseCase["source"], string> = {
-  "portal-backend": "Über das Portal-Backend bereitgestellt",
-};
-
 // German labels for the dataset lifecycle status shown on an installation.
 export const DATASET_LIFECYCLE_STATUS_LABELS: Record<DatasetLifecycleStatus, string> = {
   DRAFT: "Entwurf",
   READY: "Bereit",
-  PROVISIONING: "Wird provisioniert",
+  PROVISIONING: "Wird eingerichtet",
   AVAILABLE: "Verfügbar",
 };
 

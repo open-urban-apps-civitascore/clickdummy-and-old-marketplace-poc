@@ -4,16 +4,12 @@ import { useEffect, useState } from "react";
 import { ChevronRight, Pause, Play } from "lucide-react";
 
 import { DEMO_STREAMS, type DemoStream } from "@/lib/demo-streams";
+import type { HowItWorks } from "@/types/use-cases";
 
 /**
- * The demo-data generator controls, markup mirrored 1:1 from the real PoC's
- * SimulatorPanel (civitas-marketplace, components/installed/simulator-panel.tsx)
- * so the clickdummy shows exactly what the product shows: a collapsed band
- * under the installation header, per stream a status badge, topic · interval,
- * the published counter with the last payload as a single ellipsised code line,
- * and a start/stop toggle. Only the data source differs — the real panel polls
- * the generator's registry, here the registry is component state and active
- * streams tick their counters so the panel feels live without a broker.
+ * The demo-data controls under the installation: per stream its state, a
+ * counter, the last values by name, and a start/stop toggle. PLAYED: the
+ * registry is component state, and running streams tick their counters.
  */
 
 const timeFormat = new Intl.DateTimeFormat("de-DE", {
@@ -36,9 +32,26 @@ function tickPayload(payload: DemoStream["samplePayload"]): DemoStream["samplePa
   return next;
 }
 
-export function DemoStreamPanel({ useCaseId }: { useCaseId: string }) {
+/** The last message in words: „Zählstelle Z-004 · Fahrzeuge 28“. */
+function inWords(payload: DemoStream["samplePayload"], fields: HowItWorks["fields"] = []): string {
+  return Object.entries(payload)
+    .filter(([key]) => key !== "timestamp")
+    .map(([key, value]) => `${fields.find(({ from }) => from === key)?.to ?? key} ${value.toLocaleString("de-DE")}`)
+    .join(" · ");
+}
+
+export function DemoStreamPanel({
+  useCaseId,
+  fields,
+  defaultOpen = false,
+}: {
+  useCaseId: string;
+  /** Names for the values; without them the source's own names show. */
+  fields?: HowItWorks["fields"];
+  defaultOpen?: boolean;
+}) {
   const fixtures = DEMO_STREAMS[useCaseId];
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [streams, setStreams] = useState<DemoStream[]>(fixtures ?? []);
 
   // The generator publishes every intervalSeconds; the panel ticks in the same
@@ -75,7 +88,7 @@ export function DemoStreamPanel({ useCaseId }: { useCaseId: string }) {
         <ChevronRight className={`size-3.5 transition-transform ${open ? "rotate-90" : ""}`} />
         <span className="font-medium text-foreground">Demo-Daten</span>
         <span>
-          {streams.length} Stream{streams.length === 1 ? "" : "s"} · {active} aktiv
+          {streams.length} {streams.length === 1 ? "Datenstrom" : "Datenströme"} · {active} aktiv
         </span>
       </button>
 
@@ -97,7 +110,7 @@ export function DemoStreamPanel({ useCaseId }: { useCaseId: string }) {
                 {stream.active ? "Aktiv" : "Pausiert"}
               </span>
               <span className="break-all text-xs text-muted-foreground">
-                {stream.topic} · alle {stream.intervalSeconds}s
+                alle {stream.intervalSeconds} Sekunden
               </span>
               <button
                 type="button"
@@ -116,15 +129,10 @@ export function DemoStreamPanel({ useCaseId }: { useCaseId: string }) {
 
               <div className="w-full text-xs text-muted-foreground">
                 <span>
-                  {stream.publishedCount.toLocaleString("de-DE")} publiziert · zuletzt{" "}
+                  {stream.publishedCount.toLocaleString("de-DE")} gesendet · zuletzt{" "}
                   {timeFormat.format(new Date(String(stream.samplePayload.timestamp ?? "")))}
                 </span>
-                <code
-                  title={JSON.stringify(stream.samplePayload)}
-                  className="mt-0.5 block overflow-hidden text-ellipsis whitespace-nowrap rounded bg-muted/60 px-1.5 py-0.5 font-mono"
-                >
-                  {JSON.stringify(stream.samplePayload)}
-                </code>
+                <p className="mt-0.5 text-foreground">{inWords(stream.samplePayload, fields)}</p>
               </div>
             </div>
           ))}

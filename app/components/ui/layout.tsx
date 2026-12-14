@@ -1,4 +1,5 @@
 import { type ReactNode } from "react";
+import Link from "next/link";
 
 import { Explanation } from "@/components/ui/explanation";
 import { cn } from "@/lib/utils";
@@ -123,6 +124,7 @@ const PANEL_TONES = {
 
 export function Panel({
   title,
+  href,
   icon,
   tone = "neutral",
   aside,
@@ -131,6 +133,8 @@ export function Panel({
   className,
 }: {
   title?: string;
+  /** Makes the title a link, for a card that stands for a page. */
+  href?: string;
   /** A lucide icon element; rendered muted, or in a tinted tile when toned. */
   icon?: ReactNode;
   tone?: keyof typeof PANEL_TONES;
@@ -146,7 +150,15 @@ export function Panel({
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             {icon ? <span className={PANEL_TONES[tone]}>{icon}</span> : null}
-            <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+            <h3 className="text-sm font-semibold text-foreground">
+              {href ? (
+                <Link href={href} className="underline-offset-2 hover:text-primary hover:underline">
+                  {title}
+                </Link>
+              ) : (
+                title
+              )}
+            </h3>
           </div>
           {aside ? <div className="shrink-0">{aside}</div> : null}
         </div>
@@ -185,10 +197,13 @@ export function Eyebrow({ children, className }: { children: ReactNode; classNam
  */
 export function FieldList({
   layout = "stacked",
+  size = "default",
   children,
   className,
 }: {
   layout?: "stacked" | "columns";
+  /** `small`: small print at the end of a page - values at label size, rows closer. */
+  size?: "default" | "small";
   children: ReactNode;
   className?: string;
 }) {
@@ -198,6 +213,7 @@ export function FieldList({
         layout === "stacked" && "flex flex-col gap-3",
         layout === "columns" &&
           "grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]",
+        size === "small" && "gap-y-1.5 [&_dd]:text-xs",
         className,
       )}
     >
@@ -258,7 +274,7 @@ export function Field({
   return (
     <div className="flex flex-col gap-0.5">
       {term}
-      <dd className="text-sm font-medium text-foreground">
+      <dd className="text-sm text-foreground">
         {children}
         {hint ? (
           <span className="mt-0.5 block text-xs font-normal leading-snug text-muted-foreground">
@@ -267,6 +283,25 @@ export function Field({
         ) : null}
       </dd>
     </div>
+  );
+}
+
+/** A box of facts beside the content („Auf einen Blick“): a title, then groups split by a rule. */
+export function InfoBox({ title, label, children }: { title: string; label: string; children: ReactNode }) {
+  return (
+    <aside aria-label={label} className="rounded-lg border bg-card p-5">
+      <h3 className="mb-4 text-sm font-semibold text-foreground">{title}</h3>
+      {children}
+    </aside>
+  );
+}
+
+/** One group of an InfoBox. Its name is for screen readers: the rule and the field labels carry it on screen. */
+export function InfoGroup({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section aria-label={label} className="mt-4 border-t pt-4 first-of-type:mt-0 first-of-type:border-t-0 first-of-type:pt-0">
+      <FieldList>{children}</FieldList>
+    </section>
   );
 }
 

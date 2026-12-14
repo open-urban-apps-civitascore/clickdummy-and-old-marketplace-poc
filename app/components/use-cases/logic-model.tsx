@@ -1,58 +1,48 @@
+import { AppWindow, Coins, Flag, Sprout, type LucideIcon } from "lucide-react";
+
+import { Chain } from "@/components/ui/chain";
 import { Section } from "@/components/ui/layout";
 import { LOGIC_MODEL_STEPS } from "@/types/implementation";
 import { type UseCase } from "@/types/use-cases";
 
-/**
- * The Wirkungslogik as one chain: Input → Output → Outcome → Impact.
- *
- * Its own section, not part of the technical details (Ewa, 2026-09-22): this
- * is the business argument — what the use case changes — not a technical fact.
- * It sits before "Was Sie damit bekommen" (Ewa, 2026-09-23): what it is good
- * for, then what you operate it through.
- *
- * 2x2 inside the reading column rather than full width (Ewa, 2026-09-23): full
- * width left dead space beside the Steckbrief. The values are whole sentences,
- * which would wrap anyway in four narrow columns; as a 2x2 they get a readable
- * line length, and the numbered steps carry the sequence.
- *
- * Each step carries its own gloss — "Outcome" and "Impact" come from programme
- * evaluation and nobody outside that world separates them reliably.
- */
+const ICONS: Record<(typeof LOGIC_MODEL_STEPS)[number]["key"], LucideIcon> = {
+  input: Coins,
+  output: AppWindow,
+  outcome: Sprout,
+  impact: Flag,
+};
+
+/** What the use case changes: the four steps of the field, each explained by its question. One point per line of the entry. */
 export function LogicModel({ useCase }: { useCase: UseCase }) {
   const logicModel = useCase.implementation?.logicModel;
-  const steps = LOGIC_MODEL_STEPS.map((step) => ({ ...step, value: logicModel?.[step.key] }));
+  const steps = LOGIC_MODEL_STEPS.map(({ key, term, question }) => ({
+    key,
+    term,
+    question,
+    points: (logicModel?.[key] ?? "").split("\n").map((point) => point.trim()).filter(Boolean),
+  })).filter(({ points }) => points.length > 0);
 
-  if (!steps.some((step) => step.value)) return null;
+  if (steps.length === 0) return null;
 
   return (
-    <Section
-      id="wirkung"
-      title="Was dieser Anwendungsfall bewirkt"
-      lead="Die Wirkungslogik in vier Schritten — von dem, was hineingegeben wurde, bis zu dem, was sich in der Kommune ändert."
-    >
-      <ol className="grid gap-4 sm:grid-cols-2">
-        {steps.map((step, position) => (
-          <li key={step.key} className="flex">
-            {/* E4: an item inside a section — rounded-md, the innermost radius. */}
-            <div className="flex w-full flex-col rounded-md border bg-background p-4">
-              <p className="flex items-baseline gap-2">
-                <span
-                  aria-hidden
-                  className="text-xs font-semibold tabular-nums text-muted-foreground"
-                >
-                  {position + 1}
-                </span>
-                <span className="text-sm font-semibold text-foreground">{step.label}</span>
-                <span className="text-xs text-muted-foreground">{step.gloss}</span>
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{step.hint}</p>
-              <p className="mt-3 border-t pt-3 text-sm leading-relaxed text-foreground">
-                {step.value ?? <span className="text-muted-foreground">Nicht angegeben.</span>}
-              </p>
-            </div>
-          </li>
-        ))}
-      </ol>
+    <Section id="wirkung" title="Was dieser Anwendungsfall bewirkt">
+      <Chain
+        steps={steps.map(({ key, term, question, points }) => ({
+          key,
+          icon: ICONS[key],
+          content: (
+            <>
+              <h3 className="text-sm font-semibold text-foreground">{term}</h3>
+              <p className="text-xs text-muted-foreground">{question}</p>
+              <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-4 text-sm leading-relaxed text-muted-foreground marker:text-muted-foreground/50">
+                {points.map((point, index) => (
+                  <li key={index}>{point}</li>
+                ))}
+              </ul>
+            </>
+          ),
+        }))}
+      />
     </Section>
   );
 }

@@ -83,6 +83,12 @@ text-[11px] font-semibold uppercase tracking-wide text-muted-foreground
 Quiet, structural, scannable. It labels a region; it does not compete with the
 card's own heading.
 
+A **box of facts** beside the content („Auf einen Blick“, `InfoBox` with
+`InfoGroup`) needs no group names at all: a rule between the groups, the field
+labels say the rest (Ewa 2026-12-12, „calmer“). Three text levels only: the
+title, the labels, the values - all values in one weight, no icons or letter
+tiles in front of them.
+
 ---
 
 ## 2. Spacing
@@ -303,6 +309,9 @@ not judgements. They get neutral badges. Tinting a cost band green would say
 
 - **Labels** are `text-xs text-muted-foreground`. **Values** are `text-sm
   text-foreground`. Consistently, so a reader can skim labels or skim values.
+- **Small print** (`FieldList size="small"`): facts at the very end of a page,
+  for those who look for them („Technische Eckdaten“). Values at label size,
+  closer rows, the heading at label size too, below every section heading.
 - **Explain the word where it is used.** Terms from the funding world —
   Outcome, Impact, Wirkungslogik — carry a one-line gloss at the point of use.
   Nobody should have to know the vocabulary to read the page.
@@ -387,10 +396,18 @@ hand-writing the class strings**; that is the only thing that keeps recipe
 count at one per level a year from now.
 
 ```tsx
-<Section title="Was dieser Anwendungsfall bewirkt" lead="Die Wirkungslogik …">
-  <Panel title="Input">…</Panel>
+<Section title="So funktioniert es" lead="Der Weg der Daten …">
+  <Chain direction="row" steps={[…]} />
 </Section>
 ```
+
+Two more parts carry content instead of boxes:
+
+- [`Chain`](../app/components/ui/chain.tsx) - steps that lead to each other:
+  icon, arrow, icon. For how a use case works and what it changes. No border and
+  no tint around a step, because those read as buttons.
+- [`DataTable`](../app/components/ui/data-table.tsx) - example rows and field
+  names. Example data is always a table, never JSON.
 
 ### Review checklist
 

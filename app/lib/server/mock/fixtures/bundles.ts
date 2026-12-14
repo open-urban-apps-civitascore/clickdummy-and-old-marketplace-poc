@@ -4,10 +4,9 @@ import type { UseCase } from "@/types/use-cases";
 /**
  * Mock bundle fixtures — the real CORE-IR content of the three artifact repos
  * (plus two invented ones for the Kreisbeschreibung project, at the end),
- * embedded so the mock install needs no network. Faithful to reality on
- * 2026-07-18: only the trafficcounter ships `core-ir/pipeline.json`, so its mock
- * install reaches AVAILABLE while the other two send the empty placeholder model
- * and the (mock) saga compensates back to READY — exactly like the live stack.
+ * embedded so the mock install needs no network. A bundle with a pipeline
+ * reaches AVAILABLE; without one the (mock) saga compensates back to READY,
+ * like the live stack. Every use case with demo data has one.
  *
  * Keyed by `deploymentRef.url` because that is all `fetchBundle` receives. The
  * pinned `ref` is not part of the key: mock mode fetches nothing, so one
@@ -468,6 +467,8 @@ const KRANKENHAUS_BUNDLE: UseCaseBundle = {
       },
     },
   ],
+  // PLAYED: any wired graph lets the mock finish, and demo data needs a running pipeline.
+  pipeline: TRAFFICCOUNTER_BUNDLE.pipeline,
   deploymentRef: {
     url: "https://gitlab.example/landkreis-musterland/kreisbeschreibung-krankenhaeuser",
     ref: "1ac2e6001387cb39948adb922742e0921b587f70",
@@ -508,6 +509,8 @@ const NOTUNTERKUENFTE_BUNDLE: UseCaseBundle = {
       },
     },
   ],
+  // PLAYED: any wired graph lets the mock finish, and demo data needs a running pipeline.
+  pipeline: TRAFFICCOUNTER_BUNDLE.pipeline,
   deploymentRef: {
     url: "https://gitlab.example/landkreis-musterland/kreisbeschreibung-notunterkuenfte",
     ref: "4c3386387f04f1863ff6137afab15563cc4397a0",

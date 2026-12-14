@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
+  CircleCheck,
   Download,
   FlaskConical,
   LoaderCircle,
@@ -15,17 +16,18 @@ import {
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { DryRunPreview } from "@/components/use-cases/dry-run-preview";
+import { InstalledOverview } from "@/components/use-cases/installed-overview";
 import { buildDryRunPlan } from "@/lib/dry-run";
 import { cn } from "@/lib/utils";
 import type { InstallOptions } from "@/types/install-options";
-import type { UseCase } from "@/types/use-cases";
+import type { InstalledUseCase, UseCase } from "@/types/use-cases";
 
 /**
  * The pre-install wizard as a modal — one decision per view, a visible step
  * indicator, defaults so the fast path is "weiter, weiter, installieren"
  * (design session 2026-08-07; wizard guidance from the UX research note):
  *
- *   Datenquelle → Freigabe → Prüfen (dry run)
+ *   Datenquelle → Freigabe → Prüfen (dry run) → what is there now
  *
  * "Freigabe" disappears for "Später konfigurieren" (the install stops at a
  * DRAFT shell). An "Experimentell" entry shows one acknowledge view before the
@@ -37,6 +39,8 @@ import type { UseCase } from "@/types/use-cases";
  * left off. Broker credentials are sent only to the backend — never persisted
  * in the install record or shown again (D3).
  */
+
+const SETUP_POLL_MS = 2_000;
 
 type DataSourceMode = "demo" | "own" | "later";
 type GoLive = "release" | "stage";
@@ -51,7 +55,7 @@ const DATA_SOURCE_CHOICES: {
     {
       value: "demo",
       label: "Mit Demo-Daten starten",
-      hint: "Der Anwendungsfall läuft sofort mit mitgelieferten Beispieldaten — ohne eigene Sensoren, ohne Konfiguration. Ideal, um zu sehen, ob er zu Ihrer Kommune passt.",
+      hint: "Der Anwendungsfall läuft sofort mit mitgelieferten Beispieldaten - ohne eigene Sensoren, ohne Konfiguration. Ideal, um zu sehen, ob er zu Ihrer Kommune passt.",
       featured: true,
     },
     {
@@ -62,7 +66,7 @@ const DATA_SOURCE_CHOICES: {
     {
       value: "later",
       label: "Später konfigurieren",
-      hint: "Installiert als Entwurf — die Datenquelle wird bei der Aktivierung eingerichtet.",
+      hint: "Installiert als Entwurf - die Datenquelle schließen Sie danach an.",
     },
   ];
 
@@ -70,12 +74,12 @@ const GO_LIVE_CHOICES: { value: GoLive; label: string; hint: string }[] = [
   {
     value: "release",
     label: "Jetzt freigeben",
-    hint: "Die Infrastruktur wird sofort provisioniert (Status: Verfügbar).",
+    hint: "Alles wird eingerichtet, und Daten laufen sofort hinein.",
   },
   {
     value: "stage",
     label: "Zur Freigabe vormerken",
-    hint: "Bereitgestellt und validiert, wartet auf Freigabe (Status: Bereit).",
+    hint: "Alles wird eingerichtet. Daten laufen erst hinein, wenn jemand den Datensatz freigibt.",
   },
 ];
 
@@ -88,7 +92,7 @@ const STEP_LABELS: Record<StepId, string> = {
 };
 
 const STEP_HINTS: Record<StepId, string> = {
-  source: "Woher kommen die Daten? Zum Ausprobieren brauchen Sie noch keine eigenen.",
+  source: "Woher kommen die Daten?",
   golive: "Wann soll der Anwendungsfall live gehen?",
   review: "Alles auf einen Blick - erst nach Ihrer Bestätigung wird etwas angelegt.",
 };
@@ -107,8 +111,41 @@ export function InstallUseCaseButton({
   const [stepIndex, setStepIndex] = useState(0);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [installation, setInstallation] = useState<InstalledUseCase | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
 
-  const [mode, setMode] = useState<DataSourceMode>("demo");
+  // The button that had the focus is gone with the wizard.
+  const installationId = installation?.id;
+  useEffect(() => {
+    if (installationId) heading.current?.focus();
+  }, [installationId]);
+
+  // Setting up goes on after the answer; the view follows until it is done.
+  const settingUp = open && installation?.status === "PROVISIONING";
+  useEffect(() => {
+    if (!settingUp) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    // The next question only after the answer, so slow answers do not pile up.
+    const ask = async () => {
+      try {
+        const response = await fetch(`/api/use-cases/${useCase.id}/install`, { cache: "no-store" });
+        const answer = response.ok ? ((await response.json()) as { installation: InstalledUseCase }) : null;
+        if (answer && !stopped) setInstallation(answer.installation);
+      } catch {
+        // Asked again with the next round.
+      } finally {
+        if (!stopped) timer = setTimeout(ask, SETUP_POLL_MS);
+      }
+    };
+    timer = setTimeout(ask, SETUP_POLL_MS);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [settingUp, useCase.id]);
+
+  const [mode, setMode] = useState<DataSourceMode>(useCase.demoData ? "demo" : "later");
   const [goLive, setGoLive] = useState<GoLive>("release");
   const [broker, setBroker] = useState({ url: "", topic: "", username: "", password: "" });
 
@@ -161,14 +198,14 @@ export function InstallUseCaseButton({
         throw new Error(payload?.error ?? "Die Installation konnte nicht gestartet werden.");
       }
 
-      router.push("/installed");
-      router.refresh();
+      setInstallation(((await response.json()) as { installation: InstalledUseCase }).installation);
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
           ? caughtError.message
           : "Die Installation konnte nicht gestartet werden.",
       );
+    } finally {
       setIsPending(false);
     }
   }
@@ -177,6 +214,11 @@ export function InstallUseCaseButton({
     if (isPending) return;
     setOpen(false);
     setError(null);
+    if (installation) {
+      setInstallation(null);
+      setStepIndex(0);
+      router.refresh();
+    }
   }
 
   return (
@@ -192,8 +234,14 @@ export function InstallUseCaseButton({
       <Modal open={open} onClose={close} labelledBy="install-wizard-title">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b p-5">
-          <h2 id="install-wizard-title" className="text-lg font-semibold text-foreground">
-            „{useCase.title}“ nachnutzen
+          <h2
+            id="install-wizard-title"
+            ref={heading}
+            tabIndex={-1}
+            className="flex items-center gap-2 text-lg font-semibold text-foreground outline-none"
+          >
+            {installation ? <CircleCheck aria-hidden className="size-5 shrink-0 text-success" /> : null}
+            {installation ? `„${useCase.title}“ ist installiert` : `„${useCase.title}“ nachnutzen`}
           </h2>
           <button
             type="button"
@@ -205,7 +253,17 @@ export function InstallUseCaseButton({
           </button>
         </div>
 
-        {needsAcknowledgement ? (
+        {installation ? (
+          <>
+            <div className="overflow-y-auto p-5">
+              <InstalledOverview installation={installation} entry={useCase} />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t p-4">
+              <p className="text-xs text-muted-foreground">Das alles finden Sie später unter „Installiert“ wieder.</p>
+              <Button onClick={close}>Fertig</Button>
+            </div>
+          </>
+        ) : needsAcknowledgement ? (
           <>
             <div
               role="alertdialog"
@@ -223,7 +281,7 @@ export function InstallUseCaseButton({
               </div>
               <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm leading-relaxed text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
                 Dieser Eintrag wurde noch nicht von der Kuratierung geprüft. Ausprobieren ist
-                gefahrlos — die Installation lässt sich rückstandsfrei entfernen. Für den
+                gefahrlos - die Installation lässt sich rückstandsfrei entfernen. Für den
                 Produktivbetrieb wird ein geprüfter Eintrag empfohlen.
               </p>
             </div>
@@ -276,7 +334,7 @@ export function InstallUseCaseButton({
               {step === "source" ? (
                 <fieldset className="flex flex-col gap-2">
                   <legend className="sr-only">Datenquelle</legend>
-                  {DATA_SOURCE_CHOICES.map((choice) => (
+                  {DATA_SOURCE_CHOICES.filter(({ value }) => value !== "demo" || useCase.demoData).map((choice) => (
                     <label
                       key={choice.value}
                       className={cn(

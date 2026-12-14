@@ -22,7 +22,7 @@ export function RemoveInstalledUseCaseButton({ useCaseId }: { useCaseId: string 
 
       if (!response.ok) {
         const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(payload?.error ?? "Der installierte Entwurf konnte nicht entfernt werden.");
+        throw new Error(payload?.error ?? "Die Installation konnte nicht entfernt werden.");
       }
 
       // The button lives on the installation's detail page — after a
@@ -34,7 +34,7 @@ export function RemoveInstalledUseCaseButton({ useCaseId }: { useCaseId: string 
       setError(
         caughtError instanceof Error
           ? caughtError.message
-          : "Der installierte Entwurf konnte nicht entfernt werden.",
+          : "Die Installation konnte nicht entfernt werden.",
       );
     } finally {
       setIsPending(false);
@@ -45,7 +45,7 @@ export function RemoveInstalledUseCaseButton({ useCaseId }: { useCaseId: string 
     <div className="flex flex-col items-end gap-2">
       <Button variant="outline" size="sm" onClick={handleDelete} disabled={isPending}>
         {isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
-        {isPending ? "Entferne…" : "Entwurf entfernen"}
+        {isPending ? "Wird entfernt…" : "Deinstallieren"}
       </Button>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
     </div>

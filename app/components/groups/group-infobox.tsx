@@ -1,9 +1,8 @@
-import type { ReactNode } from "react";
 import Link from "next/link";
-import { ChevronRight, GalleryVerticalEnd } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Eyebrow, Field, FieldList } from "@/components/ui/layout";
+import { Field, InfoBox, InfoGroup } from "@/components/ui/layout";
 import { formatCatalogDate } from "@/lib/catalog-recency";
 import { GROUP_TEXT, isInstallable } from "@/lib/groups";
 import type { UseCaseGroup } from "@/types/repo-list";
@@ -28,18 +27,8 @@ export function GroupInfobox({
   const updated = formatCatalogDate(group.updatedAt);
 
   return (
-    <aside aria-label="Steckbrief" className="rounded-lg border bg-card">
-      <div className="flex items-center gap-2 border-b px-5 py-3">
-        <span
-          aria-hidden
-          className="grid size-7 shrink-0 place-items-center rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-        >
-          <GalleryVerticalEnd className="size-4" />
-        </span>
-        <h3 className="text-sm font-semibold text-foreground">Auf einen Blick</h3>
-      </div>
-
-      <Group label="Einordnung">
+    <InfoBox title="Auf einen Blick" label="Steckbrief">
+      <InfoGroup label="Einordnung">
         <Field label="Anwendungsfälle" hint={optional ? `${optional} davon optional` : undefined}>
           {total}
         </Field>
@@ -52,16 +41,16 @@ export function GroupInfobox({
         <Field label="Hier installiert">{installedCount ? `${installedCount} von ${total}` : "Noch keiner"}</Field>
         {categories.length ? (
           <Field label="Themengebiet">
-            <ul className="flex flex-col gap-0.5 font-normal">
+            <ul className="flex flex-col gap-0.5">
               {categories.map((category) => (
                 <li key={category}>{category}</li>
               ))}
             </ul>
           </Field>
         ) : null}
-      </Group>
+      </InfoGroup>
 
-      <Group label="Wer dahintersteht" last={!added && !updated}>
+      <InfoGroup label="Wer dahintersteht">
         <Field label="Herausgeber">
           {group.publisherOrg ? (
             <Button
@@ -81,35 +70,24 @@ export function GroupInfobox({
         </Field>
         {group.contact ? (
           <Field label="Kontakt">
-            <span className="font-normal">
-              {group.contact.name ? <span className="block">{group.contact.name}</span> : null}
-              <a href={`mailto:${group.contact.email}`} className="break-words text-primary underline-offset-2 hover:underline">
-                {group.contact.email}
-              </a>
-            </span>
+            {group.contact.name ? <span className="block">{group.contact.name}</span> : null}
+            <a href={`mailto:${group.contact.email}`} className="break-words text-primary underline-offset-2 hover:underline">
+              {group.contact.email}
+            </a>
           </Field>
         ) : null}
-      </Group>
+      </InfoGroup>
 
       {added || updated ? (
-        <Group label="Im Katalog" last>
+        <InfoGroup label="Im Katalog">
           {added ? <Field label="Aufgenommen">{added}</Field> : null}
           {updated ? <Field label="Eintrag aktualisiert">{updated}</Field> : null}
-        </Group>
+        </InfoGroup>
       ) : null}
 
-      <p className="border-t px-5 py-3 text-xs leading-relaxed text-muted-foreground">
+      <p className="mt-4 border-t pt-4 text-xs leading-relaxed text-muted-foreground">
         {GROUP_TEXT.explain} Ein eigenes Siegel hat ein Projekt nicht: jeder Anwendungsfall trägt seins.
       </p>
-    </aside>
-  );
-}
-
-function Group({ label, children, last = false }: { label: string; children: ReactNode; last?: boolean }) {
-  return (
-    <section className={last ? "px-5 pb-4" : "border-b px-5 pb-4"}>
-      <Eyebrow className="pb-2 pt-4">{label}</Eyebrow>
-      <FieldList>{children}</FieldList>
-    </section>
+    </InfoBox>
   );
 }

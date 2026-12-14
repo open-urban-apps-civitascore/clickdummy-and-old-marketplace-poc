@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, ExternalLink, PackageCheck } from "lucide-react";
 
 import { PartOfGroups } from "@/components/groups/part-of-groups";
 import { Button } from "@/components/ui/button";
@@ -10,11 +10,9 @@ import { MarketplacePageShell } from "@/components/marketplace/page-shell";
 import { AdoptersSection } from "@/components/use-cases/adopters";
 import { DemoDataHighlight } from "@/components/use-cases/demo-data-highlight";
 // import { FitCheck } from "@/components/use-cases/fit-check";
-import { IncludedArtifactsSpec } from "@/components/use-cases/included-artifacts-spec";
+import { HowItWorksSection } from "@/components/use-cases/how-it-works";
 import { InstallUseCaseButton } from "@/components/use-cases/install-use-case-button";
 import { LogicModel } from "@/components/use-cases/logic-model";
-// import { EndUserSurfaces } from "@/components/use-cases/end-user-surfaces";
-import { ProvidedSurfaces } from "@/components/use-cases/provided-surfaces";
 import {
   collectRealDataRequirements,
   RealDataRequirements,
@@ -29,19 +27,12 @@ import { getUseCaseById } from "@/lib/getUseCases";
 import { groupsContaining, isInstallable } from "@/lib/groups";
 import { getMarketplaceText } from "@/lib/marketplace-text";
 import { getRepoListGroups } from "@/lib/server/repo-list";
+import { listInstalledUseCases } from "@/lib/use-case-installations";
 
 /**
- * The use-case detail page reads in three bands (redesign 2026-09-22):
- *
- *   1. a two-column READING ZONE — the pitch on the left, a Wikipedia-style
- *      Steckbrief in a right rail, so the facts that decide a listing sit at
- *      the top instead of halfway down the page;
- *      The reading column carries the pitch, then the Wirkungslogik, then
- *      who else uses it (Nachnutzer);
- *   2. a full-width SURFACES band — what you actually open, in a grid that
- *      adapts to how many surfaces the use case declares (hidden since
- *      2026-10-03, see below);
- *   3. a full-width TECHNICAL ZONE — interfaces, artifacts, platform needs.
+ * The use-case detail page: what it is and how to get it, what it solves, how
+ * it works, what it needs, what it changes and who else uses it, with the
+ * Steckbrief in a right rail. The technical facts close the page, quietly.
  */
 export default async function UseCaseDetailPage({
   params,
@@ -62,6 +53,7 @@ export default async function UseCaseDetailPage({
     : undefined;
   const groups = groupsContaining(useCase.id, await getRepoListGroups());
   const reference = useCase.implementation?.reference;
+  const installed = (await listInstalledUseCases().catch(() => [])).some((entry) => entry.useCaseId === useCase.id);
 
   return (
     <MarketplacePageShell
@@ -84,7 +76,6 @@ export default async function UseCaseDetailPage({
           />
         ) : null}
 
-        {/* ── Band 1: reading zone ──────────────────────────────────────── */}
         {/* `items-start` is load-bearing: without it the grid stretches the
             infobox to the hero's height and the Wikipedia effect is lost. */}
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_300px]">
@@ -129,7 +120,17 @@ export default async function UseCaseDetailPage({
                     land at the bottom of a phone screen. */}
                 {isInstallable(useCase) ? (
                   <div className="mt-1 flex w-full flex-col items-start gap-1.5">
-                    <InstallUseCaseButton useCase={useCase} />
+                    <div className="flex flex-wrap gap-2">
+                      <InstallUseCaseButton useCase={useCase} />
+                      {installed ? (
+                        <Button asChild variant="outline">
+                          <Link href={`/installed/${useCase.id}`}>
+                            <PackageCheck aria-hidden />
+                            Installation ansehen
+                          </Link>
+                        </Button>
+                      ) : null}
+                    </div>
                     <p className="text-xs text-muted-foreground">
                       {text.useCases.installDescription}
                     </p>
@@ -166,7 +167,9 @@ export default async function UseCaseDetailPage({
               <EntryLinks links={useCase.links} className="mt-6" />
             </Section>
 
-            {useCase.demoData ? <DemoDataHighlight demoData={useCase.demoData} /> : null}
+            <HowItWorksSection useCase={useCase} />
+
+            {useCase.demoData ? <DemoDataHighlight demoData={useCase.demoData} howItWorks={useCase.howItWorks} /> : null}
 
             {/* Right under the demo data (feedback 2026-10-03): what runs at
                 once, then what real operation needs on top. */}
@@ -174,10 +177,6 @@ export default async function UseCaseDetailPage({
               requirements={collectRealDataRequirements(useCase.includedArtifacts)}
             />
 
-            {/* Wirkung VOR den Oberflächen (Ewa, 2026-09-23): erst wofür das
-                gut ist, dann womit man es bedient. Beide in der Hauptspalte
-                statt über die volle Breite, damit neben dem Steckbrief keine
-                leere Fläche stehen bleibt (Ewa, 2026-09-23). */}
             <LogicModel useCase={useCase} />
 
             {/* Last part of the organisational half: who already took it over. */}
@@ -204,37 +203,7 @@ export default async function UseCaseDetailPage({
           </div>
         </div>
 
-        {/* Ausgeblendet (Ewa, 2026-10-03): „Was Sie damit bekommen" wiederholte,
-            was Screenshot, „Was dieser Anwendungsfall löst" und „Schnittstellen"
-            schon zeigen. Bleibt im Code, falls es zurückkommt — dann laut
-            Feedback unter dem Wort „Visualisierungen", wie in der Plattform.
-            Über die volle Breite (Ewa, 2026-09-23): die Kacheln brauchen Platz,
-            und ihre Zahl ist je Anwendungsfall verschieden — das Raster richtet
-            sich danach (siehe `surfaceGridClass`). */}
-        {/* <Section
-          title="Was Sie damit bekommen"
-          lead="Oberflächen, die Menschen öffnen — Fachamt, Rat oder Öffentlichkeit."
-        >
-          <EndUserSurfaces surfaces={useCase.endUserSurfaces} />
-        </Section> */}
-
-        {/* ── Band 3: technical zone, visually separate for IT and data roles ─ */}
-        <Section title={text.useCases.technicalHeading} tone="muted">
-          <div className="flex flex-col gap-4">
-            <ProvidedSurfaces
-              surfaces={useCase.provides}
-              title="Schnittstellen"
-            />
-
-            <IncludedArtifactsSpec
-              title={text.useCases.includedArtifacts}
-              artifacts={useCase.includedArtifacts}
-              urn={useCase.modelForge.datasetId}
-            />
-
-            <TechnicalFacts useCase={useCase} />
-          </div>
-        </Section>
+        <TechnicalFacts useCase={useCase} />
       </div>
     </MarketplacePageShell>
   );

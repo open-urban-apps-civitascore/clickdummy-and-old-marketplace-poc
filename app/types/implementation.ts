@@ -223,40 +223,16 @@ export const collaborationLabel = (wanted: boolean | undefined): string =>
   wanted ? COLLABORATION_LABELS.sought : COLLABORATION_LABELS.notSought;
 
 /**
- * Die Wirkungslogik in Lesereihenfolge: Input → Output → Outcome → Impact.
- *
- * Jeder Schritt trägt seine eigene Erklärung, weil „Outcome" und „Impact"
- * Begriffe aus der Programmevaluation sind, die ein Fachamt nicht aus dem
- * Bauch heraus unterscheidet — das Label allein erklärt niemandem etwas.
+ * Die Wirkungslogik in Lesereihenfolge, mit den Begriffen des Fachs (wie im CIVITAS-Connect-Formular und bei den
+ * Modellprojekten Smart Cities); die Frage erklärt jeden Begriff. Die Antworten haben einen Punkt je Zeile.
  */
 export const LOGIC_MODEL_STEPS = [
-  {
-    key: "input",
-    label: "Input",
-    gloss: "Was hineingeht",
-    hint: "Geräte, Infrastruktur, Personal und Geld, die eingesetzt wurden.",
-  },
-  {
-    key: "output",
-    label: "Output",
-    gloss: "Was entsteht",
-    hint: "Das unmittelbare Ergebnis — das Produkt, das man öffnen kann.",
-  },
-  {
-    key: "outcome",
-    label: "Outcome",
-    gloss: "Was sich ändert",
-    hint: "Wie sich die Arbeit der beteiligten Stellen dadurch ändert.",
-  },
-  {
-    key: "impact",
-    label: "Impact",
-    gloss: "Was es bewirkt",
-    hint: "Welche längerfristige Wirkung in der Kommune entsteht.",
-  },
+  { key: "input", term: "Input", question: "Was wurde eingesetzt?" },
+  { key: "output", term: "Output", question: "Was ist entstanden?" },
+  { key: "outcome", term: "Outcome", question: "Was hat sich dadurch geändert?" },
+  { key: "impact", term: "Impact", question: "Was soll es langfristig bewirken?" },
 ] as const satisfies readonly {
   key: keyof NonNullable<Implementation["logicModel"]>;
-  label: string;
-  gloss: string;
-  hint: string;
+  term: string;
+  question: string;
 }[];
